@@ -46,3 +46,9 @@ Verification passed 31 tests, including live HTTP scans. AI assistance, dashboar
 Implemented optional validated AI body suggestions and a loopback dashboard with scan, cancellation, progress and replay. Reports now include a pytest replay file. The AI provider is disabled by default.
 
 Verification passed 34 tests, including a live dashboard scan and replay. The real external AI provider was not contacted in automated tests.
+
+## Editor extension
+
+The VS Code adapter compiles and packages locally. Two Node process tests passed. A VSIX was built. Installing and exercising it in an actual editor remains to be checked.
+
+See editor_extension/README.md for installation.

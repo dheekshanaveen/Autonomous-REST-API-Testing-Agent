@@ -233,3 +233,13 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect** The dashboard supports progress, cancellation and replay. Reports include coverage counts and a generated pytest replay. The browser never receives target credentials.
 
 **Files** scan_api.py, local_dashboard.py, dashboard.html, write_reports.py and dashboard tests
+
+## 020 — Use a small editor adapter
+
+**Decision**  Build a TypeScript VS Code extension that launches the installed Python CLI without a shell. Require a trusted workspace and use the shared HTML report.
+
+**Reason**  The testing logic stays usable from any terminal and the editor integration stays small.
+
+**Effect**  The extension provides inspect, scan, replay, cancel and report commands. The local VSIX builds without publishing. Its npm lock records build dependencies.
+
+**Files**  editor_extension/

@@ -7,6 +7,8 @@ __pycache__/
 build/
 dist/
 node_modules/
+editor_extension/out/
+.api-tester/
 *.vsix
 reports/
 .env

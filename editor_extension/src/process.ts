@@ -1,0 +1,20 @@
+import { spawn, ChildProcessWithoutNullStreams } from "node:child_process";
+
+export type Engine = {
+    child: ChildProcessWithoutNullStreams;
+    finished: Promise<number>;
+};
+
+export function startEngine(python: string, args: string[], cwd: string,
+    output: (text: string) => void): Engine {
+    const child = spawn(python, ["-m", "api_tester", ...args], {
+        cwd, shell: false, windowsHide: true
+    });
+    const finished = new Promise<number>((resolve, reject) => {
+        child.stdout.on("data", chunk => output(chunk.toString()));
+        child.stderr.on("data", chunk => output(chunk.toString()));
+        child.once("error", reject);
+        child.once("close", code => resolve(code ?? 2));
+    });
+    return { child, finished };
+}

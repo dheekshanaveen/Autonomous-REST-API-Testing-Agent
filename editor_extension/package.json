@@ -1,0 +1,76 @@
+{
+  "name": "autonomous-rest-api-tester",
+  "displayName": "Autonomous REST API Tester",
+  "description": "Run local REST API scans and open their reports.",
+  "version": "0.1.0",
+  "publisher": "local-api-tools",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [
+    "onCommand:apiTester.scan",
+    "onCommand:apiTester.inspect",
+    "onCommand:apiTester.replay",
+    "onCommand:apiTester.report",
+    "onCommand:apiTester.cancel"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "apiTester.scan",
+        "title": "API Tester: Run Scan"
+      },
+      {
+        "command": "apiTester.inspect",
+        "title": "API Tester: Inspect OpenAPI"
+      },
+      {
+        "command": "apiTester.replay",
+        "title": "API Tester: Replay Saved Plan"
+      },
+      {
+        "command": "apiTester.report",
+        "title": "API Tester: Open Report"
+      },
+      {
+        "command": "apiTester.cancel",
+        "title": "API Tester: Cancel Scan"
+      }
+    ],
+    "configuration": {
+      "title": "API Tester",
+      "properties": {
+        "apiTester.pythonPath": {
+          "type": "string",
+          "default": "python",
+          "description": "Python executable with autonomous-rest-api-tester installed."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "npm run compile && node --test test/*.test.cjs",
+    "package": "npm run compile && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.5.0",
+    "@vscode/vsce": "^3.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dheekshanaveen/Autonomous-REST-API-Testing-Agent.git"
+  },
+  "license": "UNLICENSED",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    }
+  }
+}
