@@ -153,3 +153,29 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect**  The settings and request phases must document supported methods and report unsupported ones. This work remains planned.
 
 **Files**  Planned settings.py, run_requests.py and request tests
+
+## 013 — Read a bounded subset of OpenAPI
+
+**Decision**  Support OpenAPI 3.0 and 3.1 JSON or YAML, with local references and a nesting limit. Allow specification URLs only on the configured API origin.
+
+**Reason**  Bounded parsing keeps malformed or recursive descriptions from consuming unbounded resources.
+
+**Alternative**  Follow arbitrary external references automatically. That would require additional network access and trust rules.
+
+**Effect**  Unsupported references become inspection warnings. The first implementation extracts JSON request and response schemas. Other media types remain a future extension.
+
+**Files**  settings.py, read_api.py, data_types.py, command_line.py and test_read_api.py
+
+**Verification**  Inspection and settings tests cover local references, recursive references, rejected remote origins and required authorization.
+
+## 014 — Publish through the connected GitHub account when possible
+
+**Decision**  Keep the local Git history and push to the supplied new origin after each verified increment. Preserve local commits when authentication fails.
+
+**Reason**  The user wants incremental GitHub history and recoverable checkpoints.
+
+**Alternative**  Leave changes uncommitted until the end.
+
+**Effect**  The new repository was confirmed empty. The connector rejected its first write with HTTP 403. Local Git also could not access the credential store. Push remains pending authentication repair.
+
+**Files**  AGENTS.md, docs/STATUS.md and the local Git configuration

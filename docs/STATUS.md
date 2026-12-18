@@ -17,8 +17,12 @@ Implement validated settings and OpenAPI inspection. The testing engine, reports
 
 ## Git
 
-The new GitHub repository URL is pending. Connect and push only after the new remote has been supplied and verified.
+The supplied new GitHub repository is connected as origin. The GitHub connector returned HTTP 403 on write. Local Git could not access the credential store. Commits remain local until authentication is restored.
 
 ## Planning updates
 
 Added decision.md as the single record of decisions and expanded phase prompts with acceptance checks. The build plan describes future work. No API scanner or editor integration has been implemented yet.
+
+## API description and settings
+
+Added OpenAPI inspection, validated target settings and a CLI inspect command. Local reference resolution and supported features are bounded. The engine and interfaces remain in development.

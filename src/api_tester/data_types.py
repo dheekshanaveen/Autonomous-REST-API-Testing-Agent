@@ -1,0 +1,44 @@
+"""Shared data formats for plans and results."""
+
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+
+@dataclass
+class Step:
+    method: str
+    path: str
+    identity: str = ""
+    query: dict[str, Any] = field(default_factory=dict)
+    body: Any = None
+    capture: dict[str, str] = field(default_factory=dict)
+    expect_status: list[int] = field(default_factory=list)
+    response_schemas: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass
+class Scenario:
+    name: str
+    rule: str
+    steps: list[Step]
+    check: str = "contract"
+    options: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "Scenario":
+        return cls(**{**data, "steps": [Step(**step) for step in data["steps"]]})
+
+
+@dataclass
+class Operation:
+    name: str
+    method: str
+    path: str
+    parameters: list[dict[str, Any]]
+    body_schema: dict[str, Any] | None
+    responses: dict[str, Any]
+    security: list[Any]
+    links: dict[str, Any]
