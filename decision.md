@@ -213,3 +213,23 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect** A redacted plan cannot be replayed by the CLI until reviewed and restored. The local fixture demonstrates faulty and corrected behavior.
 
 **Files** write_reports.py, command_line.py, fixtures and report tests
+
+## 018 — Keep AI optional
+
+**Decision** Use an explicitly enabled OpenAI-compatible provider for validated request-body variations. Send schema outlines and operation names only. Read credentials from environment variables.
+
+**Reason** Deterministic checks must work without a model. Suggestions require schema validation and inherit the existing request scope.
+
+**Effect** Provider failures are recorded. The AI cannot execute requests or define findings. Review operation names and field names before enabling external sharing.
+
+**Files** ai_assistant.py and test_ai.py
+
+## 019 — Share the scan engine across interfaces
+
+**Decision** Run CLI and dashboard scans through scan_api.py. Bind the dashboard to loopback, check the host and origin, and require a random token for actions.
+
+**Reason** Both interfaces should show the same results and local actions need browser protection.
+
+**Effect** The dashboard supports progress, cancellation and replay. Reports include coverage counts and a generated pytest replay. The browser never receives target credentials.
+
+**Files** scan_api.py, local_dashboard.py, dashboard.html, write_reports.py and dashboard tests

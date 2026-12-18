@@ -61,3 +61,11 @@ Use `--dry-run` with scan to inspect the generated plan before execution. Only c
 - `docs/BUILD_PLAN.md` contains the development roadmap.
 
 Keep scans within an explicitly authorized test environment. Reports may contain application data even after common secret fields are redacted. Review them before sharing.
+
+## Dashboard and AI
+
+Run `api-tester dashboard --open` from the repository folder. Enter a settings file, run a scan and open its report. Replay uses the last saved plan with the selected settings file. Stop the dashboard with Ctrl+C.
+
+Optional AI suggestions require `API_TESTER_AI_URL` (the full chat completions endpoint), `API_TESTER_AI_MODEL` and `API_TESTER_AI_KEY` in the environment. Run `api-tester scan --config fixtures/scan_settings.yaml --ai` to opt in. Operation and field names and schema structure are sent to the configured provider. Suggestions are validated before use. Model availability and output depend on the provider.
+
+Each report folder includes `test_replay_report.py`. Set `API_TESTER_CONFIG` to an authorized settings file and run `python -m pytest path/to/test_replay_report.py`. It fails if a saved check does not pass.

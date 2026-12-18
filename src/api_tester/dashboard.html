@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API Tester</title>
+<style>
+body{font:16px system-ui;max-width:760px;margin:3rem auto;padding:0 1rem;color:#172033;background:#f5f7fb}
+main{background:white;border:1px solid #d7dce5;border-radius:12px;padding:2rem}
+input[type=text]{width:100%;box-sizing:border-box;padding:.7rem;margin:.5rem 0 1rem}
+button,a{font:inherit}button{padding:.6rem .9rem;margin:.3rem;border:1px solid #aab4c5;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}#status{white-space:pre-wrap}progress{width:100%}
+</style>
+<main>
+<h1>API Tester</h1>
+<p>Run tests against an authorized API using a local settings file.</p>
+<label for="config">Settings file</label>
+<input id="config" type="text" value="fixtures/scan_settings.yaml">
+<p><label><input id="minimize" type="checkbox"> Shorten confirmed reproductions</label></p>
+<p><label><input id="ai" type="checkbox"> Send schema outlines to the configured AI provider</label></p>
+<button id="scan">Run scan</button><button id="replay">Replay last plan</button><button id="cancel">Cancel</button>
+<p id="status" role="status">Idle</p>
+<progress id="progress" value="0" max="1"></progress>
+<p><a id="report" href="/report" target="_blank" rel="noopener" hidden>Open report</a></p>
+</main>
+<script>
+const token = "__TOKEN__";
+const el = id => document.getElementById(id);
+async function action(path, data) {
+  try {
+    const r = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json","X-Scan-Token":token},body:JSON.stringify(data)});
+    const result = await r.json();
+    if (!r.ok) throw Error(result.error || "Request failed");
+    await update();
+  } catch (e) { el("status").textContent = e.message; }
+}
+function scan(replay) {
+  action("/scan", {config:el("config").value,replay,minimize:el("minimize").checked,ai:!replay && el("ai").checked});
+}
+el("scan").onclick = () => scan(false);
+el("replay").onclick = () => scan(true);
+el("cancel").onclick = () => action("/cancel", {});
+async function update() {
+  try {
+    const s = await (await fetch("/status")).json();
+    const running = s.status === "running";
+    el("status").textContent = s.status + " — " + s.done + "/" + s.total +
+      (s.message ? "\n" + s.message : "") + (s.exit_code !== undefined ? "\nResult code: " + s.exit_code : "");
+    el("progress").max = s.total || 1; el("progress").value = s.done;
+    el("scan").disabled = running; el("replay").disabled = running || !s.has_plan;
+    el("cancel").disabled = !running; el("report").hidden = !s.has_report;
+  } catch (_) { el("status").textContent = "Dashboard disconnected."; }
+}
+update(); setInterval(update, 1000);
+</script>
+</html>

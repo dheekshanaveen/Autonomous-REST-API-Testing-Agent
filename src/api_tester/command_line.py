@@ -12,11 +12,9 @@ from api_tester import __version__
 from api_tester.read_api import inspect_api
 from api_tester.settings import load_settings
 from api_tester.plan_tests import build_plan
-from api_tester.run_requests import RequestRunner, redact
-from api_tester.repeat_tests import verify
-from api_tester.reduce_tests import reduce_case
+from api_tester.run_requests import redact
+from api_tester.scan_api import run_plan
 from api_tester.data_types import TestPlan
-from api_tester.write_reports import case_record, write_report
 
 
 def main() -> int:
@@ -35,11 +33,23 @@ def main() -> int:
     scan.add_argument("--output", default="reports/latest", help="Report directory")
     scan.add_argument("--dry-run", action="store_true", help="Print the generated plan without executing requests")
     scan.add_argument("--minimize", action="store_true", help="Try to shorten confirmed findings within the request budget")
+    scan.add_argument("--ai", action="store_true", help="Send schema outlines to the configured AI provider for optional variations")
     replay = commands.add_parser("replay", help="Run a saved plan against a configured target")
     replay.add_argument("--config", required=True)
     replay.add_argument("--plan", required=True)
     replay.add_argument("--output", default="reports/replay")
+    dashboard = commands.add_parser("dashboard", help="Start the local browser dashboard")
+    dashboard.add_argument("--port", type=int, default=8765)
+    dashboard.add_argument("--open", action="store_true", help="Open the dashboard in your browser")
     args = parser.parse_args()
+    if args.command == "dashboard":
+        from api_tester.local_dashboard import serve
+        try:
+            serve(args.port, args.open)
+            return 0
+        except (OSError, OverflowError) as exc:
+            print(f"Cannot start dashboard: {exc}", file=sys.stderr)
+            return 2
     if args.command == "inspect":
         try:
             print(json.dumps(inspect_api(args.spec, args.base_url).to_dict(), indent=2))
@@ -58,22 +68,16 @@ def main() -> int:
             else:
                 description = inspect_api(settings.spec, settings.base_url)
                 plan = build_plan(description, settings)
+                if args.ai:
+                    from api_tester.ai_assistant import ChatProvider, add_suggestions
+                    add_suggestions(plan, description, ChatProvider())
             if args.command == "scan" and args.dry_run:
                 print(json.dumps(redact(plan.to_dict()), indent=2))
                 return 0
-            records = []
-            with RequestRunner(settings) as runner:
-                for scenario in plan.scenarios:
-                    case = verify(runner, scenario)
-                    if args.command == "scan" and args.minimize:
-                        reduce_case(runner, case)
-                    records.append(case_record(case))
-            report = write_report(args.output, plan, records)
+            code, report = run_plan(settings, plan, args.output,
+                                    minimize=args.command == "scan" and args.minimize)
             print(f"Report: {report.resolve()}")
-            outcomes = [record["assessment"]["outcome"] for record in records]
-            if "confirmed" in outcomes:
-                return 1
-            return 2 if not outcomes or any(item in outcomes for item in ("inconclusive", "flaky")) else 0
+            return code
         except (OSError, ValueError, KeyError, TypeError, httpx.HTTPError, yaml.YAMLError) as exc:
             print(f"Cannot scan API: {exc}", file=sys.stderr)
             return 2

@@ -5,6 +5,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 import json
+from collections import Counter
 
 from api_tester.data_types import TestPlan, VerifiedCase
 from api_tester.run_requests import redact, safe_result
@@ -21,7 +22,8 @@ def case_record(case: VerifiedCase) -> dict[str, Any]:
 def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any]]) -> Path:
     folder = Path(output)
     folder.mkdir(parents=True, exist_ok=True)
-    report = redact({"version": 1, "skipped": plan.skipped, "cases": records})
+    report = redact({"version": 1, "coverage": dict(Counter(r["assessment"]["outcome"] for r in records)),
+                     "skipped": plan.skipped, "cases": records})
     (folder / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     original_plan = plan.to_dict()
     saved_plan = redact(original_plan)
@@ -29,6 +31,7 @@ def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any
     if not saved_plan["replay_ready"]:
         saved_plan["replay_note"] = "Sensitive fields were removed. Supply a reviewed plan before replay."
     (folder / "test_plan.json").write_text(json.dumps(saved_plan, indent=2), encoding="utf-8")
+    (folder / "test_replay_report.py").write_text(REPLAY_TEST, encoding="utf-8")
     sections = []
     for case in report["cases"]:
         title = escape(str(case["name"]))
@@ -42,6 +45,38 @@ def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any
     html = ("<!doctype html><html lang='en'><meta charset='utf-8'><title>API test report</title>"
             "<style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}"
             "section{border-top:1px solid #bbb;padding:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>"
-            "<h1>API test report</h1>" + "".join(sections) + f"<h2>Skipped checks</h2><pre>{skipped}</pre></html>")
+            "<h1>API test report</h1><p>" + escape(str(report["coverage"])) + "</p>" +
+            "".join(sections) + f"<h2>Skipped checks</h2><pre>{skipped}</pre></html>")
     (folder / "report.html").write_text(html, encoding="utf-8")
     return folder / "report.html"
+
+
+REPLAY_TEST = '''"""Run with API_TESTER_CONFIG pointing to an authorized target settings file."""
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from api_tester.data_types import TestPlan
+from api_tester.repeat_tests import verify
+from api_tester.run_requests import RequestRunner
+from api_tester.settings import load_settings
+
+
+def test_saved_api_plan():
+    config = os.environ.get("API_TESTER_CONFIG")
+    if not config:
+        pytest.skip("Set API_TESTER_CONFIG to replay this report.")
+    saved = json.loads(Path(__file__).with_name("test_plan.json").read_text(encoding="utf-8"))
+    if saved.get("replay_ready") is False:
+        pytest.fail("Review and restore redacted plan fields before replay.")
+    plan = TestPlan.from_dict(saved)
+    assert plan.scenarios, "No scenarios to replay."
+    with RequestRunner(load_settings(config)) as runner:
+        for scenario in plan.scenarios:
+            result = verify(runner, scenario)
+            assert result.assessment.outcome == "pass", (
+                f"{scenario.name}: {result.assessment.outcome} — {result.assessment.reason}"
+            )
+'''

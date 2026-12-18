@@ -40,3 +40,9 @@ Implemented schema-based controls and invalid inputs, configured ownership check
 The local HTTP fixture demonstrates response schema and ownership defects. The corrected fixture is tested with the saved plan. The engine does not infer arbitrary business rules or automatically resolve every path parameter.
 
 Verification passed 31 tests, including live HTTP scans. AI assistance, dashboard, editor integration and evaluation remain in progress.
+
+## Optional AI and local dashboard
+
+Implemented optional validated AI body suggestions and a loopback dashboard with scan, cancellation, progress and replay. Reports now include a pytest replay file. The AI provider is disabled by default.
+
+Verification passed 34 tests, including a live dashboard scan and replay. The real external AI provider was not contacted in automated tests.
