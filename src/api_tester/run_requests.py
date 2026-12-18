@@ -111,6 +111,10 @@ class RequestRunner:
             raise ValueError(f"Method {step.method} is outside the configured scope.")
         query, body = bind(step.query, variables), bind(step.body, variables)
         headers = identity_headers(self.settings, step.identity)
+        for name, value in step.headers.items():
+            if name.lower() not in {"idempotency-key", "x-idempotency-key"} or not isinstance(value, str) or "\r" in value or "\n" in value:
+                raise ValueError("Only valid idempotency headers are allowed in a step.")
+            headers[name] = value
         result = RequestResult(step.method.upper(), path, step.identity, query, body, None, None, 0)
         if self.cancel.is_set():
             result.error = "cancelled"
@@ -162,6 +166,9 @@ def run_scenario(runner: RequestRunner, scenario: Scenario) -> list[RequestResul
             break
         results.append(result)
         if result.error or result.truncated:
+            break
+        if step.expect_status and result.status not in step.expect_status:
+            result.error = "Prerequisite response status did not match."
             break
         if step.capture:
             try:

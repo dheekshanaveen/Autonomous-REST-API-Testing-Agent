@@ -14,6 +14,7 @@ class Step:
     capture: dict[str, str] = field(default_factory=dict)
     expect_status: list[int] = field(default_factory=list)
     response_schemas: dict[str, Any] = field(default_factory=dict)
+    headers: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

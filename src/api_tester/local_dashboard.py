@@ -15,6 +15,7 @@ from api_tester.plan_tests import build_plan
 from api_tester.read_api import inspect_api
 from api_tester.scan_api import run_plan
 from api_tester.settings import load_settings
+from api_tester.write_reports import write_setup_report
 
 
 class Dashboard:
@@ -41,6 +42,7 @@ class Dashboard:
                daemon=True).start()
 
     def _work(self, config: str, saved: Path | None, minimize: bool, ai: bool) -> None:
+        output = self.output / uuid4().hex
         try:
             settings = load_settings(config)
             if saved:
@@ -57,15 +59,19 @@ class Dashboard:
             def progress(done: int, total: int) -> None:
                 with self.lock:
                     self.state.update(done=done, total=total)
-            output = self.output / uuid4().hex
             code, report = run_plan(settings, plan, output, minimize, self.cancel, progress)
             with self.lock:
                 self.report = report
                 self.plan = output / "test_plan.json"
                 self.state.update(status="cancelled" if self.cancel.is_set() else "finished", exit_code=code)
         except Exception as exc:
+            try:
+                report = write_setup_report(output, exc)
+            except OSError:
+                report = None
             with self.lock:
-                self.state.update(status="error", message=str(exc))
+                self.report = report
+                self.state.update(status="error", message=f"Setup failed ({type(exc).__name__}). Check the settings and API description.")
 
     def snapshot(self) -> dict:
         with self.lock:

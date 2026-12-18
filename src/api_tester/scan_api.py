@@ -3,6 +3,8 @@
 from collections.abc import Callable
 from pathlib import Path
 from threading import Event
+from datetime import datetime, timezone
+from time import monotonic
 
 from api_tester.data_types import TestPlan
 from api_tester.reduce_tests import reduce_case
@@ -15,6 +17,8 @@ from api_tester.write_reports import case_record, write_report
 def run_plan(settings: Settings, plan: TestPlan, output: str | Path, minimize: bool = False,
              cancel: Event | None = None, progress: Callable[[int, int], None] | None = None) -> tuple[int, Path]:
     records = []
+    started = datetime.now(timezone.utc).isoformat()
+    clock = monotonic()
     cancel = cancel or Event()
     with RequestRunner(settings, cancel) as runner:
         for scenario in plan.scenarios:
@@ -28,7 +32,12 @@ def run_plan(settings: Settings, plan: TestPlan, output: str | Path, minimize: b
                 progress(len(records), len(plan.scenarios))
     if cancel.is_set():
         plan.skipped.append("Scan cancelled before all checks completed.")
-    report = write_report(output, plan, records)
+    report = write_report(output, plan, records, {
+        "target": settings.base_url, "allowed_paths": settings.allowed_paths,
+        "methods": settings.methods, "started_utc": started,
+        "seconds": round(monotonic() - clock, 3), "requests": runner.count,
+        "scenarios_planned": len(plan.scenarios), "scenarios_completed": len(records)
+    })
     outcomes = [record["assessment"]["outcome"] for record in records]
     if "confirmed" in outcomes:
         return 1, report

@@ -69,30 +69,76 @@ def example(schema: dict[str, Any], depth: int = 0) -> Any:
 def invalid_bodies(body: Any, schema: dict[str, Any]) -> list[tuple[str, Any]]:
     """Mutate one field at a time and retain only schema-invalid values."""
     candidates: list[tuple[str, Any]] = []
-    if isinstance(body, dict):
-        for key in schema.get("required", []):
-            if key in body:
-                changed = deepcopy(body)
-                del changed[key]
-                candidates.append((f"missing {key}", changed))
-        for key, value in list(body.items())[:20]:
-            prop = schema.get("properties", {}).get(key, {})
-            changed = deepcopy(body)
-            changed[key] = "wrong" if not isinstance(value, str) else 123
-            candidates.append((f"wrong type {key}", changed))
-            if "minimum" in prop and isinstance(prop["minimum"], (int, float)):
-                changed = deepcopy(body)
-                changed[key] = prop["minimum"] - 1
-                candidates.append((f"below minimum {key}", changed))
-            if "minLength" in prop and prop["minLength"] > 0:
-                changed = deepcopy(body)
-                changed[key] = ""
-                candidates.append((f"too short {key}", changed))
-        if schema.get("additionalProperties") is False:
-            candidates.append(("extra field", {**body, "unexpected_test_field": True}))
-    else:
-        candidates.append(("wrong type", {} if body is None else None))
-    return [(name, value) for name, value in candidates[:30] if not valid(value, schema)]
+    def mutations(value: Any, rule: dict[str, Any], depth: int = 0):
+        if depth > 6 or not isinstance(rule, dict):
+            return
+        yield "wrong type", 123 if isinstance(value, str) else "wrong"
+        if "enum" in rule or "const" in rule:
+            yield "outside allowed values", "__invalid_enum_value__"
+            yield "outside allowed values number", -999999
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            for bound, delta, label in (("minimum", -1, "below minimum"), ("maximum", 1, "above maximum"),
+                                         ("exclusiveMinimum", 0, "at exclusive minimum"),
+                                         ("exclusiveMaximum", 0, "at exclusive maximum")):
+                if isinstance(rule.get(bound), (int, float)):
+                    yield label, rule[bound] + delta
+        if isinstance(value, str):
+            if rule.get("minLength", 0) > 0:
+                yield "too short", ""
+            if isinstance(rule.get("maxLength"), int) and rule["maxLength"] < 1024:
+                yield "too long", "x" * (rule["maxLength"] + 1)
+        if isinstance(value, list):
+            if rule.get("minItems", 0) > 0:
+                yield "too few items", []
+            if isinstance(rule.get("maxItems"), int) and rule["maxItems"] < 100 and value:
+                yield "too many items", [deepcopy(value[0]) for _ in range(rule["maxItems"] + 1)]
+            if value:
+                for label, changed in mutations(value[0], rule.get("items", {}), depth + 1):
+                    yield f"item 0 {label}", [changed, *deepcopy(value[1:])]
+        if isinstance(value, dict):
+            for key in rule.get("required", []):
+                if key in value:
+                    changed = deepcopy(value)
+                    del changed[key]
+                    yield f"missing {key}", changed
+            if rule.get("additionalProperties") is False:
+                yield "extra field", {**value, "unexpected_test_field": True}
+            for key, item in list(value.items())[:20]:
+                prop = rule.get("properties", {}).get(key, {})
+                for label, changed in mutations(item, prop, depth + 1):
+                    yield f"{label} {key}", {**deepcopy(value), key: changed}
+    seen = set()
+    for name, changed in mutations(body, schema):
+        marker = repr(changed)
+        if marker not in seen and not valid(changed, schema):
+            seen.add(marker)
+            candidates.append((name, changed))
+            if len(candidates) >= 30:
+                break
+    return candidates
+
+
+def boundary_bodies(body: Any, schema: dict[str, Any]) -> list[tuple[str, Any]]:
+    """Try a small set of valid boundaries, changing one top-level field."""
+    candidates = []
+    fields = schema.get("properties", {}) if isinstance(body, dict) else {"": schema}
+    for key, rule in list(fields.items())[:20]:
+        if not isinstance(rule, dict) or (key and key not in body):
+            continue
+        values = list(rule.get("enum", []))[:4]
+        for bound in ("minimum", "maximum"):
+            if isinstance(rule.get(bound), (int, float)):
+                values.append(rule[bound])
+        for bound in ("minLength", "maxLength"):
+            if isinstance(rule.get(bound), int) and 0 <= rule[bound] <= 1024:
+                values.append("x" * rule[bound])
+        for value in values:
+            changed = {**body, key: value} if key else value
+            if changed != body and valid(changed, schema) and all(changed != old for _, old in candidates):
+                candidates.append((f"boundary {key or 'body'} {len(candidates) + 1}", changed))
+                if len(candidates) >= 8:
+                    return candidates
+    return candidates
 
 
 def build_plan(description: ApiDescription, settings: Settings) -> TestPlan:
@@ -138,6 +184,11 @@ def build_plan(description: ApiDescription, settings: Settings) -> TestPlan:
                                       [deepcopy(step), anonymous], "authentication",
                                       {"denied": [401, 403]}))
         if operation.body_schema is not None:
+            for label, good_body in boundary_bodies(body, operation.body_schema):
+                variant = deepcopy(step)
+                variant.body = good_body
+                scenarios.append(Scenario(f"{operation.name} {label}",
+                                          "Boundary response follows the API description.", [variant]))
             rejected = [int(s) for s in operation.responses if s in {"400", "422"}]
             if rejected:
                 for mutation, bad_body in invalid_bodies(body, operation.body_schema):
@@ -146,6 +197,81 @@ def build_plan(description: ApiDescription, settings: Settings) -> TestPlan:
                     scenarios.append(Scenario(f"{label} {mutation}", "Invalid input is rejected.",
                                               [deepcopy(step), bad], "negative", {"rejected": rejected}))
     operations = {op.name: op for op in description.operations}
+    controls = {s.name: s.steps[0] for s in scenarios if s.check == "contract"}
+    for source in description.operations:
+        for link_name, link in source.links.items():
+            try:
+                target = operations[link["operationId"]]
+                control = controls.get(f"{source.name} contract")
+                if not control or target.method not in settings.methods:
+                    raise ValueError("source or target is outside the generated scope")
+                parameters = link.get("parameters", {})
+                captures, query = {}, {}
+                for key, value in parameters.items():
+                    key = key.split(".")[-1]
+                    if isinstance(value, str) and value.startswith("$response.body#"):
+                        captures[key] = value[len("$response.body#"):]
+                        query[key] = "{{" + key + "}}"
+                    elif isinstance(value, str) and value.startswith("$"):
+                        raise ValueError("unsupported link expression")
+                    else:
+                        query[key] = value
+                path_keys = set(re.findall(r"\{([^}]+)\}", target.path))
+                if not path_keys <= set(captures):
+                    raise ValueError("path parameters need response-body links")
+                for key in path_keys:
+                    query.pop(key, None)
+                for parameter in target.parameters:
+                    if not parameter.get("required"):
+                        continue
+                    key = parameter["name"]
+                    if parameter.get("in") == "path" and key in path_keys:
+                        continue
+                    if parameter.get("in") == "query":
+                        if key not in query:
+                            query[key] = example(parameter.get("schema", {}))
+                    else:
+                        raise ValueError("required parameter is unsupported")
+                identity = control.identity
+                if target.security and all(bool(s) for s in target.security):
+                    identity = identity or first_identity
+                    if not identity:
+                        raise ValueError("target requires an identity")
+                first = deepcopy(control)
+                first.capture = captures
+                first.expect_status = list(range(200, 300))
+                body = example(target.body_schema) if target.body_schema is not None else None
+                last = Step(target.method, target.path, identity, query, body,
+                            response_schemas=target.responses)
+                scenarios.append(Scenario(f"{source.name} link {link_name}",
+                                          "Linked response follows the API description.", [first, last]))
+            except (KeyError, TypeError, ValueError, AttributeError) as exc:
+                skipped.append(f"Link {source.name}/{link_name}: {exc}")
+    for rule in settings.idempotency:
+        try:
+            op = operations[rule["operation"]]
+            if op.method != "POST" or op.method not in settings.methods or "{" in op.path:
+                raise ValueError("requires an in-scope POST without path parameters")
+            identity = rule.get("identity", "")
+            if identity and identity not in settings.identities:
+                raise ValueError("unknown identity")
+            if op.security and all(bool(s) for s in op.security) and not identity:
+                raise ValueError("an identity is required")
+            body = rule["body"] if "body" in rule else example(op.body_schema) if op.body_schema else None
+            if op.body_schema and not valid(body, op.body_schema):
+                raise ValueError("body does not match the schema")
+            header = rule.get("header", "Idempotency-Key")
+            if header.lower() not in {"idempotency-key", "x-idempotency-key"}:
+                raise ValueError("unsupported idempotency header")
+            key = rule["key"]
+            if not isinstance(key, str) or not key:
+                raise ValueError("a test idempotency key is required")
+            step = Step("POST", op.path, identity, body=body, headers={header: key})
+            scenarios.append(Scenario(f"{op.name} idempotency", "Repeated requests return the same resource.",
+                                      [deepcopy(step), step], "idempotency",
+                                      {"pointer": rule.get("id_pointer", "/id")}))
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            skipped.append(f"Idempotency rule: {exc}")
     for rule in settings.ownership:
         try:
             create = operations[rule["create"]]

@@ -62,3 +62,12 @@ def test_redirect_is_not_followed():
         runner.clients[""] = httpx.Client(transport=httpx.MockTransport(redirect), follow_redirects=False)
         assert runner.send(Step("GET", "/items")).status == 302
     assert len(calls) == 1
+
+
+def test_only_idempotency_headers_can_be_added():
+    with RequestRunner(settings()) as runner:
+        runner.clients[""] = httpx.Client(transport=httpx.MockTransport(
+            lambda request: httpx.Response(201, json={"key": request.headers["Idempotency-Key"]})))
+        assert runner.send(Step("POST", "/items", headers={"Idempotency-Key": "test"})).status == 201
+        with pytest.raises(ValueError):
+            runner.send(Step("POST", "/items", headers={"Authorization": "other"}))

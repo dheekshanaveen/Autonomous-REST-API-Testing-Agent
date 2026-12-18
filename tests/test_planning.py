@@ -2,7 +2,7 @@
 
 import pytest
 
-from api_tester.plan_tests import build_plan, example, invalid_bodies, valid
+from api_tester.plan_tests import boundary_bodies, build_plan, example, invalid_bodies, valid
 from api_tester.read_api import describe
 from api_tester.settings import Settings
 
@@ -38,6 +38,14 @@ def test_impossible_schema_is_reported():
         example({"type": "string", "minLength": 4, "maxLength": 2})
 
 
+def test_nested_invalid_and_valid_boundaries():
+    schema = {"type": "object", "required": ["quantity"], "properties": {
+        "quantity": {"type": "integer", "minimum": 1, "maximum": 5}}}
+    body = {"quantity": 1}
+    assert any(name == "above maximum quantity" for name, _ in invalid_bodies(body, schema))
+    assert any(value == {"quantity": 5} for _, value in boundary_bodies(body, schema))
+
+
 def test_ownership_uses_operation_names_and_returned_id():
     description = describe({"openapi": "3.1.0", "paths": {
         "/who": {"get": {"operationId": "who", "responses": {"200": {}}}},
@@ -52,3 +60,20 @@ def test_ownership_uses_operation_names_and_returned_id():
     scenario = next(item for item in plan.scenarios if item.check == "ownership")
     assert scenario.steps[2].capture == {"thing": "/id"}
     assert scenario.steps[4].identity == "two"
+
+def test_openapi_link_captures_response_id():
+    description = describe({"openapi": "3.1.0", "paths": {
+        "/create": {"post": {"operationId": "create", "responses": {"201": {
+            "description": "Created", "links": {"read": {
+                "operationId": "read", "parameters": {"path.id": "$response.body#/id"}}}}}}},
+        "/things/{id}": {"get": {"operationId": "read", "parameters": [
+            {"name": "id", "in": "path", "required": True, "schema": {"type": "string"}}],
+            "responses": {"200": {"description": "OK"}}}}
+    }})
+    settings = Settings("api.yaml", "http://localhost", ["/"], ["GET", "POST"], {}, [], [], 20, 2)
+    plan = build_plan(description, settings)
+    linked = next(s for s in plan.scenarios if s.name == "create link read")
+    assert linked.steps[0].capture == {"id": "/id"}
+    assert 201 in linked.steps[0].expect_status
+    assert linked.steps[1].path == "/things/{id}"
+    assert linked.steps[1].query == {}

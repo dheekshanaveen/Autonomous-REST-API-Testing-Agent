@@ -52,3 +52,10 @@ def test_authentication_and_custom_assertions():
     custom = Scenario("same", "Stable value", steps, "assertions",
                       {"assertions": [{"step": 1, "pointer": "/name", "equals_step": 0}]})
     assert assess(custom, [response(200, {"name": "a"}), response(200, {"name": "b"})]).outcome == "candidate"
+
+def test_idempotency_checks_resource_identity():
+    step = Step("POST", "/items")
+    scenario = Scenario("idempotency", "Same key returns same item", [step, step], "idempotency")
+    assert assess(scenario, [response(201, {"id": 1}), response(200, {"id": 1})]).outcome == "pass"
+    assert assess(scenario, [response(201, {"id": 1}), response(201, {"id": 2})]).category == "idempotency"
+    assert assess(scenario, [response(201, {}), response(201, {})]).outcome == "inconclusive"

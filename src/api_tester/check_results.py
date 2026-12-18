@@ -60,6 +60,18 @@ def assess(scenario: Scenario, results: list[RequestResult]) -> Assessment:
             return Assessment("candidate", "missing_authentication",
                               "A documented protected operation accepted anonymous access.", f"anonymous:{status}")
         return Assessment("inconclusive", "authentication", f"Unexpected anonymous status {status}.")
+    if scenario.check == "idempotency":
+        if len(results) != 2 or any(not 200 <= (r.status or 0) < 300 for r in results):
+            return Assessment("inconclusive", "control", "Both repeated requests must succeed.")
+        try:
+            first, second = (pointer(r.response_body, scenario.options.get("pointer", "/id")) for r in results)
+        except ValueError:
+            return Assessment("inconclusive", "idempotency", "Resource identifiers were unavailable.")
+        if first is None or second is None:
+            return Assessment("inconclusive", "idempotency", "Resource identifiers were empty.")
+        if first != second:
+            return Assessment("candidate", "idempotency", "Repeated requests created different resources.", "idempotency:distinct")
+        return Assessment("pass", "idempotency", "Repeated requests returned the same resource.")
     if scenario.check == "ownership":
         if len(results) != 5 or any(not 200 <= (r.status or 0) < 300 for r in results[:4]):
             return Assessment("inconclusive", "control", "Identity, creation or owner control did not succeed.")

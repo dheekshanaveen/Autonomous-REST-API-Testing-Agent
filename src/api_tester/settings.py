@@ -23,6 +23,7 @@ class Settings:
     timeout: float
     reset_path: str | None = None
     reset_identity: str = ""
+    idempotency: list[dict[str, Any]] = field(default_factory=list)
 
 
 def load_settings(path: str | Path) -> Settings:
@@ -64,7 +65,8 @@ def load_settings(path: str | Path) -> Settings:
     if reset and data.get("allow_reset") is not True:
         raise ValueError("A reset endpoint requires allow_reset: true.")
     return Settings(spec, base, paths, methods, identities, data.get("ownership", []),
-                    data.get("scenarios", []), limit, timeout, reset, str(data.get("reset_identity", "")))
+                    data.get("scenarios", []), limit, timeout, reset, str(data.get("reset_identity", "")),
+                    data.get("idempotency", []))
 
 
 def identity_headers(settings: Settings, identity: str) -> dict[str, str]:

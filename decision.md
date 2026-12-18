@@ -243,3 +243,13 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect**  The extension provides inspect, scan, replay, cancel and report commands. The local VSIX builds without publishing. Its npm lock records build dependencies.
 
 **Files**  editor_extension/
+
+## 021 — Expand bounded checks and report setup failures
+
+**Decision**  Add OpenAPI response-body links, configured idempotency checks, nested invalid inputs and valid boundary cases. Record scan metadata, planned operation coverage and possible causes.
+
+**Reason**  Linked requests and explicit policies cover more behavior while keeping evidence reproducible.
+
+**Effect**  Unsupported links and missing controls are reported. Setup failures produce a minimal report without copying configuration. Possible causes remain hypotheses for review.
+
+**Files**  plan_tests.py, check_results.py, run_requests.py, write_reports.py, scan_api.py and their tests

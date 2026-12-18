@@ -15,6 +15,7 @@ from api_tester.plan_tests import build_plan
 from api_tester.run_requests import redact
 from api_tester.scan_api import run_plan
 from api_tester.data_types import TestPlan
+from api_tester.write_reports import write_setup_report
 
 
 def main() -> int:
@@ -80,6 +81,12 @@ def main() -> int:
             return code
         except (OSError, ValueError, KeyError, TypeError, httpx.HTTPError, yaml.YAMLError) as exc:
             print(f"Cannot scan API: {exc}", file=sys.stderr)
+            if not (args.command == "scan" and args.dry_run):
+                try:
+                    report = write_setup_report(args.output, exc)
+                    print(f"Setup report: {report.resolve()}", file=sys.stderr)
+                except OSError:
+                    pass
             return 2
     parser.print_help()
     return 0
