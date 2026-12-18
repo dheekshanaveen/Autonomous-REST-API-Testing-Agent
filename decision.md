@@ -179,3 +179,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect**  The new repository was confirmed empty. The connector rejected its first write with HTTP 403. Local Git also could not access the credential store. Push remains pending authentication repair.
 
 **Files**  AGENTS.md, docs/STATUS.md and the local Git configuration
+
+## 015 — Isolate HTTP sessions and bound requests
+
+**Decision**  Use one httpx client per identity. Disable redirects and environment proxy settings by default. Enforce the configured origin, path prefixes, methods, timeout and request count.
+
+**Reason**  Separate cookie jars prevent identity mixing. Bounds make scans predictable.
+
+**Alternative**  Share one client and follow redirects. That can mix cookies or send requests to an unintended destination.
+
+**Effect**  Redirects are returned for inspection. Response bodies are capped at one megabyte. Environment proxies require a future explicit configuration decision.
+
+**Files**  run_requests.py, data_types.py, test_requests.py
+
+**Verification**  Tests cover identity headers, redaction, path rejection, timeouts, cancellation, budgets and redirects.

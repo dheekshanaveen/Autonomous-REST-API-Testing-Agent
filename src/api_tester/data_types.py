@@ -42,3 +42,17 @@ class Operation:
     responses: dict[str, Any]
     security: list[Any]
     links: dict[str, Any]
+
+
+@dataclass
+class RequestResult:
+    method: str
+    path: str
+    identity: str
+    query: dict[str, Any]
+    request_body: Any
+    status: int | None
+    response_body: Any
+    elapsed_ms: float
+    error: str | None = None
+    truncated: bool = False

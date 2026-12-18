@@ -26,3 +26,9 @@ Added decision.md as the single record of decisions and expanded phase prompts w
 ## API description and settings
 
 Added OpenAPI inspection, validated target settings and a CLI inspect command. Local reference resolution and supported features are bounded. The engine and interfaces remain in development.
+
+Verification passed 7 tests.
+
+## Request execution
+
+Added scoped HTTP execution, separate identity sessions, request budgets, cancellation and redacted result output. Verification passed 16 tests. The Windows environment continued to print the pyreadline cleanup warning after pytest exited successfully.
