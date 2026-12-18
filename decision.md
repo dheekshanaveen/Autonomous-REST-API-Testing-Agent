@@ -277,3 +277,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files**  requirements-lock.txt, .github/workflows/checks.yml, editor extension tests, README.md and docs/STATUS.md
 
 **Verification**  42 Python tests and 3 Node tests passed. A wheel and VSIX were built. The installed wheel scanned both local fixtures successfully. The VSIX installed into an isolated VS Code extension directory. The editor UI and remote CI were not exercised.
+
+## 024 — Add three learning documents
+
+**Decision**  Add PRD.md for product requirements, ASSUMPTIONS.md for prerequisites and limitations, and STEPS.md for the code flow and local commands.
+
+**Reason** The project owner needs a short path from understanding the product to running it.
+
+**Alternative**  Keep all guidance in the longer build plan and README.
+
+**Effect**  The three documents summarize the existing implementation. The detailed decision record and verification status remain in their existing files.
+
+**Files**  PRD.md, ASSUMPTIONS.md, STEPS.md and README.md
+
+**Verification**  Checked the documents against the implemented CLI, settings and local fixtures.

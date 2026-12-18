@@ -108,3 +108,9 @@ Run `python -m pytest -q` from the root. From `editor_extension`, run `npm ci`, 
 For the verified Windows Python 3.13 development environment, install `python -m pip install -r requirements-lock.txt` and then `python -m pip install -e . --no-deps`. Other supported Python versions can use `python -m pip install -e ".[dev,evaluation]"`.
 
 The generated wheel is in `dist/` and the local VSIX is in `editor_extension/` after building. Both are excluded from Git. The extension was installed in an isolated VS Code directory for verification. To use it in your normal editor, install the VSIX from the Extensions menu and set `apiTester.pythonPath` to the Python environment containing the package.
+
+## Read the project
+
+- [PRD.md](PRD.md) explains the product and its boundaries.
+- [ASSUMPTIONS.md](ASSUMPTIONS.md) lists the conditions the tool relies on.
+- [STEPS.md](STEPS.md) walks through the code and local commands.
