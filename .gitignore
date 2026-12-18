@@ -5,6 +5,7 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 build/
+.build-temp/
 dist/
 node_modules/
 editor_extension/out/

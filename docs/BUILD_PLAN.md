@@ -84,9 +84,9 @@ docs/
 
 Add files only for a clear responsibility. Keep standard packaging files where tools require them. Split a module if it becomes hard to understand. Avoid empty modules and duplicate implementations.
 
-## Current checkpoint
+## Initial checkpoint
 
-The clean local repository is initialized in `work/api-tester`. The foundation commit is `fef770b`. Two command-line tests passed and a Python wheel built successfully. The GitHub remote is pending the new repository URL. The engine, report, dashboard and extension still need implementation.
+The original foundation checkpoint has been superseded. See STATUS.md for current implementation and verification.
 
 ## How to work with Codex
 

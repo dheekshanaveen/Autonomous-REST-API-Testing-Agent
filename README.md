@@ -1,6 +1,6 @@
 # Autonomous REST API Testing Agent
 
-A local engine that generates API tests from OpenAPI, executes scoped requests, checks results and writes reproducible reports. A browser dashboard and editor extension are planned.
+A local engine that generates API tests from OpenAPI, executes scoped requests, checks results and writes reproducible reports. It also includes a local browser dashboard and VS Code extension.
 
 ## Install
 
@@ -73,3 +73,38 @@ Each report folder includes `test_replay_report.py`. Set `API_TESTER_CONFIG` to 
 ## VS Code
 
 Install the Python package, then follow [editor_extension/README.md](editor_extension/README.md) to build and install the local VSIX. The extension uses the same Python engine and reports.
+
+## Evaluation
+
+Run `python -m evaluation.evaluate` from the repository root. The default manifest starts faulty and corrected local sample APIs and records findings, missed and unexpected declared categories, request counts, runtime and planned operation coverage.
+
+For the optional Schemathesis comparison, install `python -m pip install -e ".[evaluation]"` and run `python -m evaluation.evaluate --schemathesis`. The comparison covers only the public catalog response contract, with a ceiling of two requests per tool. It does not compare ownership detection.
+
+To evaluate an independent authorized target, add a manifest entry with a `config` path relative to the manifest. Set `expected` to a list of reviewed finding categories or null when ground truth is unknown. Review unexpected findings manually before calling them false positives.
+
+## Configured rules
+
+For APIs that promise idempotent creation, add an `idempotency` entry to the settings file. For example
+
+```yaml
+idempotency:
+  - operation: createItem
+    identity: owner
+    key: local-test-key
+    id_pointer: /id
+    body: {name: sample}
+```
+
+Use a dedicated test environment and a reset endpoint for repeat verification of state-changing rules. Custom `scenarios` can also define ordered steps and assertions. See `src/api_tester/data_types.py` for the saved scenario fields and `src/api_tester/check_results.py` for supported checks.
+
+The generated report includes planned operation coverage and possible causes for confirmed findings. Possible causes are hypotheses for review. An unsuccessful setup produces a report with the error type when the output folder is writable.
+
+## Build checks
+
+Run `python -m pytest -q` from the root. From `editor_extension`, run `npm ci`, `npm test` and `npm run package`. The resulting VSIX can be installed locally. No package is published automatically.
+
+## Reproducible Windows environment
+
+For the verified Windows Python 3.13 development environment, install `python -m pip install -r requirements-lock.txt` and then `python -m pip install -e . --no-deps`. Other supported Python versions can use `python -m pip install -e ".[dev,evaluation]"`.
+
+The generated wheel is in `dist/` and the local VSIX is in `editor_extension/` after building. Both are excluded from Git. The extension was installed in an isolated VS Code directory for verification. To use it in your normal editor, install the VSIX from the Extensions menu and set `apiTester.pythonPath` to the Python environment containing the package.

@@ -263,3 +263,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect** The faulty sample produced both declared findings and the corrected sample produced none. The catalog comparison agreed for both targets. Independent third-party evaluation remains outstanding.
 
 **Files** evaluation/, requirements in pyproject.toml and test_evaluation.py
+
+## 023 — Verify a local release
+
+**Decision**  Lock the Windows Python 3.13 development and evaluation environment. Keep the npm lock for the extension. Add Windows and Linux CI checks.
+
+**Reason** Repeatable local builds and automated checks help catch packaging regressions.
+
+**Alternative**  Install unconstrained dependencies for every build. That makes local results harder to reproduce.
+
+**Effect**  The Windows lock is platform-specific. CI installs supported dependencies separately on Linux. The VSIX is local and unpublished. The package remains unlicensed until the owner chooses a license.
+
+**Files**  requirements-lock.txt, .github/workflows/checks.yml, editor extension tests, README.md and docs/STATUS.md
+
+**Verification**  42 Python tests and 3 Node tests passed. A wheel and VSIX were built. The installed wheel scanned both local fixtures successfully. The VSIX installed into an isolated VS Code extension directory. The editor UI and remote CI were not exercised.

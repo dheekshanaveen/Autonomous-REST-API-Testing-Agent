@@ -1,54 +1,36 @@
 # Development status
 
-## Foundation
+## Implemented locally
 
-The Python package, CLI entry point, installation instructions and initial command tests are in place.
-
-## Next
-
-Implement validated settings and OpenAPI inspection. The testing engine, reports, dashboard and editor integration are still planned.
+- Python CLI, OpenAPI 3.0/3.1 JSON/YAML inspection and validated target settings.
+- Scoped HTTP execution with separate identity sessions, cancellation, timeouts and request budgets.
+- Schema-based valid and invalid inputs, bounded boundary cases, OpenAPI response-body links, configured ownership and idempotency rules, and custom assertions.
+- Repeat verification, optional reproduction reduction, JSON/HTML reports, saved plans and pytest replay.
+- Optional AI request-body suggestions, validated against the API schema.
+- Loopback browser dashboard and a VS Code extension using the same engine.
+- Evaluation against declared local fixtures and an optional limited Schemathesis catalog comparison.
+- CI checks and local packaging instructions.
 
 ## Verification
 
-- `python -m pytest -q` passed 2 tests.
-- `python -m api_tester --version` returned 0.1.0 with `src` on the Python path.
-- `python -m pip wheel . --no-build-isolation --no-deps --wheel-dir dist` built the package.
-- The Windows Python environment printed a pyreadline cleanup warning after pytest. The tests exited successfully.
+See the latest entries in decision.md for verified commands and results. Local sample APIs are authored fixtures. Independent real-world evaluation and actual VS Code UI installation remain outstanding.
 
-## Git
+## Limits
 
-The supplied new GitHub repository is connected as origin. The GitHub connector returned HTTP 403 on write. Local Git could not access the credential store. Commits remain local until authentication is restored.
+The scanner needs an API description and explicit rules for business behavior. It cannot guarantee finding every defect. Complex authentication, arbitrary business-rule inference, full OpenAPI compliance, general security scanning, and production load testing remain outside the verified coverage. AI suggestions require a configured provider and explicit opt-in.
 
-## Planning updates
+## GitHub
 
-Added decision.md as the single record of decisions and expanded phase prompts with acceptance checks. The build plan describes future work. No API scanner or editor integration has been implemented yet.
+The new repository is configured as origin. GitHub writes and local Git authentication failed in this environment. Local commits are ready to push after authentication is restored.
 
-## API description and settings
+## Release verification
 
-Added OpenAPI inspection, validated target settings and a CLI inspect command. Local reference resolution and supported features are bounded. The engine and interfaces remain in development.
-
-Verification passed 7 tests.
-
-## Request execution
-
-Added scoped HTTP execution, separate identity sessions, request budgets, cancellation and redacted result output. Verification passed 16 tests. The Windows environment continued to print the pyreadline cleanup warning after pytest exited successfully.
-
-## Testing engine and reports
-
-Implemented schema-based controls and invalid inputs, configured ownership checks, repeat verification, optional reduction and JSON/HTML reports. Saved plans with redacted fields require review before replay.
-
-The local HTTP fixture demonstrates response schema and ownership defects. The corrected fixture is tested with the saved plan. The engine does not infer arbitrary business rules or automatically resolve every path parameter.
-
-Verification passed 31 tests, including live HTTP scans. AI assistance, dashboard, editor integration and evaluation remain in progress.
-
-## Optional AI and local dashboard
-
-Implemented optional validated AI body suggestions and a loopback dashboard with scan, cancellation, progress and replay. Reports now include a pytest replay file. The AI provider is disabled by default.
-
-Verification passed 34 tests, including a live dashboard scan and replay. The real external AI provider was not contacted in automated tests.
-
-## Editor extension
-
-The VS Code adapter compiles and packages locally. Two Node process tests passed. A VSIX was built. Installing and exercising it in an actual editor remains to be checked.
-
-See editor_extension/README.md for installation.
+- Python 3.13 clean virtual environment installed successfully. The sandbox temporary directory needed a workspace-local TEMP path for the setuptools build.
+- 42 Python tests passed.
+- Three Node extension tests passed and TypeScript compiled.
+- A Python wheel was built and installed. Its live scan found the two authored faults and replay passed against the corrected sample.
+- A VSIX was built and installed into an isolated VS Code extension directory. The extension UI was tested with a mock VS Code API, without opening the editor.
+- The optional Schemathesis comparison agreed on the public catalog contract with a ceiling of two requests per tool.
+- The faulty fixture used 35 requests and found two declared issues. The corrected fixture used 27 requests and found none. Both planned coverage for four documented operations.
+- The VSIX build warns that no license file is present. The package is marked UNLICENSED pending an owner decision.
+- GitHub Actions is configured locally and has not run remotely. An independent third-party target has not been evaluated.
