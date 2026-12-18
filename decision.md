@@ -1,0 +1,155 @@
+# Project decisions
+
+This is the single record of project decisions. Record decisions as they are made, including small choices that affect behavior, structure, dependencies, testing or user experience. Update this file in the same commit as the related work. Keep progress and command results in docs/STATUS.md.
+
+For each new entry, record the choice, reason, alternatives considered, affected files, consequences and verification. Mark proposals as proposed until implemented. If a decision changes, retain the earlier entry and link the replacement to it.
+
+## 001 — Start a clean repository
+
+**Decision**  Use a new Git repository and keep the old API testing project as a reference.
+
+**Reason**  The old project contains several generations of code and duplicate material. A clean tree makes the active code easier to follow.
+
+**Alternative**  Restructure the old repository in place. This would retain its history but carry more cleanup work.
+
+**Effect**  The new repository starts independently. Review old ideas before reusing them.
+
+**Verification**  The new local repository has its own Git history. The old repository was left untouched.
+
+**Files**  README.md, AGENTS.md, docs/BUILD_PLAN.md
+
+## 002 — Use one engine with several interfaces
+
+**Decision**  Build the testing engine in Python, with a CLI, a local browser dashboard and a small TypeScript editor extension.
+
+**Reason**  One engine keeps testing behavior and report contents consistent across interfaces. The CLI and browser can be used with different editors.
+
+**Alternative**  Put the engine inside the VS Code extension. That would tie the engine to that editor.
+
+**Effect**  The editor adapter will invoke the CLI. A native adapter for another editor can be added when needed. The dashboard and extension are planned.
+
+**Files**  src/api_tester/command_line.py and the planned dashboard and editor files
+
+## 003 — Make reports the main output
+
+**Decision**  Produce readable HTML and structured JSON, with replayable tests for confirmed findings.
+
+**Reason**  A developer needs the expected behavior, observed behavior, evidence and a way to reproduce the issue.
+
+**Alternative**  Show only a terminal summary. It would omit the evidence needed for investigation.
+
+**Effect**  Reports will distinguish confirmed findings, inconsistent results, setup failures and untested areas. Implementation is planned.
+
+**Files**  Planned write_reports.py and report tests
+
+## 004 — Begin with OpenAPI and explicit test scope
+
+**Decision**  Read an OpenAPI file or an allowed specification URL. Require a configured target and request limits. Supply test accounts and business rules when needed.
+
+**Reason**  API descriptions provide routes and data contracts. Permissions and business rules can require additional information.
+
+**Alternative**  Guess all rules from observed responses. That can turn existing defects into expected behavior.
+
+**Effect**  Unsupported or unknown rules must be reported. Implementation is planned.
+
+**Files**  Planned settings.py, read_api.py and check_results.py
+
+## 005 — Use a small set of descriptive files
+
+**Decision**  Give each module a clear responsibility and descriptive name. Add a file when it has a distinct purpose.
+
+**Reason**  The project should be understandable by its student maintainers.
+
+**Alternative**  Split every helper into its own file or put everything in one module. Both make navigation harder as the project grows.
+
+**Effect**  The file list in docs/BUILD_PLAN.md is an estimate. Explain additions in this record. Standard packaging files retain their conventional names.
+
+**Files**  docs/BUILD_PLAN.md and the source tree
+
+## 006 — Verify findings through execution
+
+**Decision**  Save scenarios and repeat candidate failures from clean state when a reset is available. Require the same violated rule in independent runs for confirmation.
+
+**Reason**  Network failures, changing data and inconsistent behavior can make an initial result misleading.
+
+**Alternative**  Treat every failed request as a confirmed defect.
+
+**Effect**  Report flaky, inconclusive and setup results separately. The replay and reduction features are planned.
+
+**Files**  Planned repeat_tests.py and reduce_tests.py
+
+## 007 — Use optional AI suggestions
+
+**Decision**  Allow a model to suggest structured scenarios and possible causes. Validate suggestions and test hypotheses using the same engine.
+
+**Reason**  The core must work without model credentials and findings need evidence.
+
+**Alternative**  Let a model decide whether a bug exists. Its explanation alone cannot establish the result.
+
+**Effect**  The provider will be selected during the AI phase. External calls need redacted context. Implementation is planned.
+
+**Files**  Planned ai_assistant.py
+
+## 008 — Use Python packaging and a command-line entry point
+
+**Decision**  Use Python 3.11 or newer, a src package, pyproject.toml, setuptools and pytest for development checks. Expose api-tester and python -m api_tester.
+
+**Reason**  This provides a small installable foundation with a familiar test runner.
+
+**Alternative**  Run loose scripts from the repository root. That makes installation and imports less predictable.
+
+**Effect**  The foundation is implemented. Runtime dependencies will be added when needed.
+
+**Verification**  Two CLI tests passed, the version command returned 0.1.0 and a wheel built successfully. The Windows environment printed a pyreadline cleanup warning after pytest.
+
+**Files**  pyproject.toml, src/api_tester/, tests/test_command_line.py
+
+## 009 — Commit working increments
+
+**Decision**  Commit verified changes in small working increments. Push to the verified new GitHub remote after each increment once its URL is supplied.
+
+**Reason**  The history should show how the project develops and allow recovery.
+
+**Alternative**  Commit only at the end. That would hide useful checkpoints.
+
+**Effect**  Stage intended files, avoid secrets and never force push. If a push fails, preserve the local commit and record the reason. The new remote is still pending.
+
+**Verification**  Local foundation and planning commits exist. No GitHub push has occurred.
+
+**Files**  AGENTS.md, docs/STATUS.md
+
+## 010 — Keep one decision record
+
+**Decision**  Record project decisions in this file as work proceeds. Include small choices that affect implementation or use. Preserve earlier entries when a choice changes.
+
+**Reason**  The student needs to understand why the code looks and behaves as it does.
+
+**Alternative**  Scatter decisions across phase notes. That makes them difficult to find.
+
+**Effect**  AGENTS.md directs the coding agent here. docs/STATUS.md holds progress and verification results.
+
+**Files**  decision.md, AGENTS.md, docs/BUILD_PLAN.md
+
+## 011 — Require evidence for each phase
+
+**Decision**  Define acceptance checks for each phase and test normal, failure and integration paths. Record limitations and untested behavior.
+
+**Reason**  A working demonstration alone does not establish a maintainable product.
+
+**Alternative**  Mark a phase complete when its main example runs. This leaves failures and integration gaps unexamined.
+
+**Effect**  Release readiness requires a clean installation and an end-to-end scan on more than one API shape. No finite test suite guarantees operation on every API.
+
+**Files**  AGENTS.md, docs/BUILD_PLAN.md, docs/STATUS.md
+
+## 012 — Start with documented authentication methods
+
+**Decision**  Plan separate test identities and roles, with bearer tokens and API keys as initial supported methods. Add other methods when their behavior can be tested.
+
+**Reason**  Ownership and permission checks need reliable identities. Explicit support makes setup failures easier to understand.
+
+**Alternative**  Assume one login flow for every API. That would limit the tool to a particular application shape.
+
+**Effect**  The settings and request phases must document supported methods and report unsupported ones. This work remains planned.
+
+**Files**  Planned settings.py, run_requests.py and request tests

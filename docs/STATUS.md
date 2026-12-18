@@ -18,3 +18,7 @@ Implement validated settings and OpenAPI inspection. The testing engine, reports
 ## Git
 
 The new GitHub repository URL is pending. Connect and push only after the new remote has been supplied and verified.
+
+## Planning updates
+
+Added decision.md as the single record of decisions and expanded phase prompts with acceptance checks. The build plan describes future work. No API scanner or editor integration has been implemented yet.

@@ -23,13 +23,22 @@ Other editors can use the command line and browser immediately. Each editor that
 
 The report is the main output. The browser and editor display the same results. A supplied policy or documented contract is needed to judge many business and permission rules. The engine cannot guarantee discovery of every defect.
 
+## Quality checks for the whole product
+
+Each phase must preserve the working behavior from earlier phases. Exercise valid inputs, invalid inputs, unavailable services, missing configuration, cancellation and sensitive data handling where relevant. Record the commands and results.
+
+Before release, run the complete workflow against multiple API shapes and authentication setups. Include a conforming API, known faults, changing IDs and an inconsistent result. Evaluate an independently maintained authorized API when available. Record what could not be tested.
+
+The supported authentication methods, OpenAPI features and checks must be listed in the user guide. Unsupported cases need an explanation in the report. A successful scan means the attempted checks completed within the stated scope.
+
 ## Planned files
 
-The initial target is about 37 tracked files, including tests, fixtures, this plan and required packaging files. This is a planning estimate, not a limit that overrides correctness. Explain any additional file in the phase summary. Keep generated reports, environments, caches and build output out of Git.
+The initial target is about 38 tracked files, including tests, fixtures, this plan and required packaging files. This is a planning estimate that can change when correctness requires it. Explain any additional file in decision.md. Keep generated reports, environments, caches and build output out of Git.
 
 ```text
 README.md                     How to install and use the tool
 AGENTS.md                     Instructions for the coding agent
+decision.md                   Single record of project decisions
 .gitignore                    Files Git should leave out
 pyproject.toml                Python package and dependencies
 src/api_tester/
@@ -90,11 +99,13 @@ Build the Autonomous REST API Testing Agent in this new repository. Use the old 
 
 Follow the file plan and phases in this roadmap. Prefer clear names that describe what each file does. Keep one Python engine, a local browser interface and a thin editor adapter. Every interface must use the same engine and report format.
 
-Maintain AGENTS.md and docs/STATUS.md. For each phase, implement the requested behavior, add focused tests, run the relevant checks and fix failures. Explain the main files and one example in simple language.
+Read AGENTS.md, decision.md, docs/STATUS.md and this plan before each phase. Keep decision.md as the single decision record. Record choices affecting behavior, architecture, dependencies, file layout, testing and user experience, including small implementation choices. Include the reason, alternatives, consequences, affected files and verification. Preserve superseded entries.
 
-After each working phase, commit the changes you made with a descriptive message and push to the new repository once its URL has been supplied and verified as origin. Stage only the intended files. Never force push, publish secrets, or push to the old repository. If there is no new remote yet, commit locally and report that the push is pending. If a push fails, preserve the commit and report the reason.
+For each phase, implement the requested behavior, add focused tests for normal and failure paths, run the relevant checks and fix failures. Check integration with completed phases. Explain the main files and one example in simple language. Update docs/STATUS.md with commands, results, limitations and remaining work.
 
-Require an authorized test target, explicit scope and request limits. Redact secrets. Never run scans against public services without authorization. Stop at the requested phase boundary and report test results and limitations.
+After each working increment, commit the changes you made with a descriptive message and push to the new repository once its URL has been supplied and verified as origin. Stage only the intended files. Never force push, publish secrets, or push to the old repository. If there is no new remote yet, commit locally and report that the push is pending. If a push fails, preserve the commit and report the reason.
+
+Build a maintainable local product with installation, error handling, cancellation, useful reports and documented support limits. Validate behavior on different local APIs and failure conditions. Require an authorized test target, explicit scope and request limits. Redact secrets. Never run scans against public services without authorization. Stop at the requested phase boundary and report test results and limitations.
 ```
 
 ## Development prompts
@@ -102,79 +113,103 @@ Require an authorized test target, explicit scope and request limits. Redact sec
 ### Phase 0 — foundation
 
 ```text
-Create the clean project foundation from the file plan. Add the Python package, pyproject.toml, README, AGENTS.md, .gitignore and docs/STATUS.md. Implement the version command and a smoke test. Document local installation. Prepare the editor folder only when its implementation begins. Verify the package installs and commit the working foundation.
+Create the clean project foundation from the file plan. Add the Python package, pyproject.toml, README, AGENTS.md, .gitignore, decision.md and docs/STATUS.md. Implement the version command and a smoke test. Document local installation. Prepare the editor folder when its implementation begins. Verify the package builds, installs and runs. Record choices and checks, then commit and push if the new remote is verified.
 ```
 
 ### Phase 1 — read the API
 
 ```text
-Implement settings.py and read_api.py. Accept an OpenAPI JSON or YAML file or an explicitly allowed URL. List operations, inputs, responses, security and supported links. Validate configuration and report unsupported features. Keep credentials outside tracked files. Add an inspect command and tests using small specs with different route names.
+Implement settings.py and read_api.py. Accept an OpenAPI JSON or YAML file or an explicitly allowed URL. List operations, inputs, responses, security and supported links. Resolve supported local references with cycle limits. Validate target scope and request budgets. Keep credentials outside tracked files. Design settings for multiple test identities and roles, with explicit unsupported authentication methods.
+
+Add an inspect command. Test valid, malformed and unsupported descriptions, references and different route names. The command must explain input errors and list what it could not interpret. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 2 — execute requests
 
 ```text
-Implement run_requests.py and shared result types using httpx. Enforce the allowed origin and paths, including redirects. Support separate user sessions, timeouts, cancellation, request limits and redacted traces. Distinguish HTTP responses from network and setup failures. Add a dry run and local server tests.
+Implement run_requests.py and shared result types using httpx. Enforce the allowed origin and paths, including redirects. Support separate user sessions, bearer tokens and API keys through configuration. Add other authentication methods only with documented tests. Support timeouts, cancellation, request limits and redacted traces. Distinguish HTTP responses from network and setup failures. Add a dry run that sends no requests.
+
+Use local server tests for successful responses, rejected scope, redirects, timeouts, expired sessions and budget exhaustion. Check that secrets do not appear in saved traces. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 3 — generate tests
 
 ```text
-Implement plan_tests.py for valid requests and bounded invalid inputs from schemas. Cover required fields, types, boundaries, enums and forbidden extra fields where supported. Use a tested Schemathesis or Hypothesis adapter if useful. Save seeds and plans. Implement response checks and show unsupported constraints. Test passing and faulty local APIs.
+Implement plan_tests.py for valid requests and bounded invalid inputs from schemas. Cover required fields, types, boundaries, enums, nested values and forbidden extra fields where supported. Evaluate a valid control before judging invalid input behavior. Use a tested Schemathesis or Hypothesis adapter if useful. Save seeds and plans.
+
+Implement response status and schema checks. Test conforming and faulty local APIs, unsupported constraints and reproducibility with the same seed. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 4 — multi-step scenarios
 
 ```text
-Extend planning and execution to chain requests using real response values, such as an ID returned by a create request. Use OpenAPI links and documented overrides. Track prerequisites, identities, cleanup and reset methods. Support create, read, update and delete where justified. Test multiple route names and missing dependencies.
+Extend planning and execution to chain requests using real response values, such as an ID returned by a create request. Use OpenAPI links and documented overrides. Track prerequisites, identities, cleanup and reset methods. Support create, read, update and delete where justified. Mark uncertain dependencies.
+
+Test multiple route names, missing dependencies, changed IDs and cleanup failures. Save enough information to replay the sequence. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 5 — broader checks
 
 ```text
-Implement a registry of checks in check_results.py. Cover documented responses, invalid inputs, server errors, authentication, ownership, role permissions, protected fields and sensitive response data when rules and identities are available. Add configurable idempotency and business rules. Make rate and concurrency checks bounded and opt-in. Include passing controls, faulty examples and reasons for skipped checks. Never call an unexpected status alone a security finding.
+Implement a registry of checks in check_results.py. Cover documented responses, invalid inputs, server errors, authentication, ownership, role permissions, protected fields and sensitive response data when rules and identities are available. Add configurable idempotency and business rules. Make rate and concurrency checks bounded and opt-in.
+
+For each check, define its required inputs, expected rule and evidence. Test a passing control, a known fault and missing policy information. Explain skipped checks. An unexpected status alone cannot establish a security finding. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 6 — verify findings
 
 ```text
-Implement repeat_tests.py. Freeze each candidate scenario and its rule. Replay from clean state when a reset is available. Confirm only the same violation in two independent runs. Report inconsistent results as flaky and missing setup or reset as inconclusive where relevant. Preserve evidence on cleanup failure. Test timeouts, changed IDs and expired credentials.
+Implement repeat_tests.py. Freeze each candidate scenario and its rule. Replay from clean state when a reset is available. Confirm only the same violation in two independent runs. Report inconsistent results as flaky and missing setup or reset as inconclusive where relevant. Preserve evidence on cleanup failure.
+
+Test pass-then-fail, fail-then-pass, timeouts, changed IDs, expired credentials and unavailable reset. Verify saved scenarios can be replayed without regenerating expectations. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 7 — shorten reproductions
 
 ```text
-Implement reduce_tests.py. Try removing requests and optional fields while preserving dependencies, identities and the same violation. Reset state between attempts where supported. Limit time and requests. Keep the original evidence and verify the reduced case. Test that required setup steps cannot be removed.
+Implement reduce_tests.py. Try removing requests and optional fields while preserving dependencies, identities and the same violation. Reset state between attempts where supported. Limit time and requests. Keep the original evidence and verify the reduced case.
+
+Test a reducible sequence, an essential setup step, an exhausted budget and an unavailable reset. Report whether the result is shorter and verified. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 8 — optional AI assistance
 
 ```text
-Implement ai_assistant.py with a provider interface, a fake provider for tests and one configurable real provider. Use structured suggestions for scenarios and possible causes. Validate suggestions before execution and test diagnosis hypotheses. Redact sensitive context before external calls. Record usage and errors. The engine must work with AI disabled.
+Implement ai_assistant.py with a provider interface, a fake provider for tests and one configurable real provider. Use structured suggestions for scenarios and possible causes. Validate suggestions before execution and test diagnosis hypotheses. Redact sensitive context before external calls. Record usage and errors.
+
+Test malformed suggestions, provider failure, rejected out-of-scope plans and AI disabled. Keep model credentials out of the repository and reports. Record the provider choice and other decisions, then commit and push the verified increment.
 ```
 
 ### Phase 9 — reports and local dashboard
 
 ```text
-Implement write_reports.py, local_dashboard.py and dashboard.html. Produce a versioned JSON report, readable HTML report and runnable pytest reproductions. Show findings, evidence, coverage, limitations, flaky results and setup problems. Add replay against a corrected target. Bind the dashboard to loopback, protect actions against unwanted browser requests and escape displayed evidence. Test report contents and redaction.
+Implement write_reports.py, local_dashboard.py and dashboard.html. Produce a versioned JSON report, readable HTML report and runnable pytest reproductions. Show findings, evidence, coverage, limitations, flaky results and setup problems. Add replay against a corrected target.
+
+Bind the dashboard to loopback, protect actions against unwanted browser requests and escape displayed evidence. Test report contents, redaction, failed scans and replay. Confirm the browser and CLI show the same results. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 10 — editor extension
 
 ```text
-Implement the TypeScript VS Code extension using the shared Python CLI. Add commands to select settings, inspect, scan, cancel and replay. Show progress and open the same report used by the browser. Let users select the installed Python interpreter. Handle process errors and workspace trust. Add extension tests and document local VSIX installation. Keep the CLI and browser usable independently.
+Implement the TypeScript VS Code extension using the shared Python CLI. Add commands to select settings, inspect, scan, cancel and replay. Show progress and open the same report used by the browser. Let users select the installed Python interpreter. Handle process errors and workspace trust.
+
+Test command invocation, cancellation, missing Python and malformed engine output. Document local VSIX installation and compatibility limits. Keep the CLI and browser usable independently. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 11 — evaluation
 
 ```text
-Implement evaluation/evaluate.py and targets.json. Measure known findings, missed issues, manually reviewed false positives, coverage, runtime, request count and setup failures. Compare with Schemathesis under matched budgets where applicable. Include AI disabled. Add a procedure for an independent authorized API and record incomplete evaluations honestly.
+Implement evaluation/evaluate.py and targets.json. Measure known findings, missed issues, manually reviewed false positives, coverage, runtime, request count and setup failures. Compare with Schemathesis under matched budgets where applicable. Include AI disabled.
+
+Test the evaluator against declared expectations and unknown ground truth. Add a procedure for independent authorized APIs and record incomplete evaluations. Record decisions and results, then commit and push the verified increment.
 ```
 
 ### Phase 12 — local release
 
 ```text
-Build and verify the Python package and VSIX. Add reproducible dependency locks and CI where appropriate. Document installation, configuration, scanning, report interpretation and replay. Check a clean installation on available platforms. Record unverified compatibility. Keep deployment local and do not publish packages automatically.
+Build and verify the Python package and VSIX. Add reproducible dependency locks and CI where appropriate. Document installation, configuration, scanning, report interpretation and replay. Check a clean installation on available platforms. Record unverified compatibility.
+
+Run the complete automated checks and a local end-to-end scan. Review security, privacy, failure handling and supported coverage. Update decision.md and docs/STATUS.md with evidence and outstanding limitations. Commit and push the verified release candidate. Keep deployment local and do not publish packages automatically.
 ```
 
 ## Learning prompt
