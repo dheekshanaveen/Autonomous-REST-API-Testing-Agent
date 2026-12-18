@@ -253,3 +253,13 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Effect**  Unsupported links and missing controls are reported. Setup failures produce a minimal report without copying configuration. Possible causes remain hypotheses for review.
 
 **Files**  plan_tests.py, check_results.py, run_requests.py, write_reports.py, scan_api.py and their tests
+
+## 022 — Measure declared outcomes
+
+**Decision**  Evaluate against declared local fixtures and support authorized external settings with unknown ground truth. Offer an optional Schemathesis comparison for the public catalog contract with a two-request ceiling per tool.
+
+**Reason** Known expectations make missed and unexpected categories visible. Independent review is needed before calling unexpected findings false positives.
+
+**Effect** The faulty sample produced both declared findings and the corrected sample produced none. The catalog comparison agreed for both targets. Independent third-party evaluation remains outstanding.
+
+**Files** evaluation/, requirements in pyproject.toml and test_evaluation.py

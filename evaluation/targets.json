@@ -1,0 +1,17 @@
+{
+  "targets": [
+    {
+      "name": "sample-faulty",
+      "fixture_faults": true,
+      "expected": [
+        "schema_mismatch",
+        "ownership"
+      ]
+    },
+    {
+      "name": "sample-corrected",
+      "fixture_faults": false,
+      "expected": []
+    }
+  ]
+}

@@ -12,6 +12,7 @@ dependencies = ["httpx>=0.27,<1", "PyYAML>=6,<7", "jsonschema>=4.22,<5"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+evaluation = ["schemathesis==4.35.3"]
 
 [project.scripts]
 api-tester = "api_tester.command_line:main"
