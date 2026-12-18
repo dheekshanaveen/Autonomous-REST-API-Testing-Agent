@@ -15,7 +15,8 @@ from api_tester.write_reports import case_record, write_report
 
 
 def run_plan(settings: Settings, plan: TestPlan, output: str | Path, minimize: bool = False,
-             cancel: Event | None = None, progress: Callable[[int, int], None] | None = None) -> tuple[int, Path]:
+             cancel: Event | None = None, progress: Callable[[int, int], None] | None = None,
+             on_case: Callable[[str, str], None] | None = None) -> tuple[int, Path]:
     records = []
     started = datetime.now(timezone.utc).isoformat()
     clock = monotonic()
@@ -28,6 +29,8 @@ def run_plan(settings: Settings, plan: TestPlan, output: str | Path, minimize: b
             if minimize and not cancel.is_set():
                 reduce_case(runner, case)
             records.append(case_record(case))
+            if on_case:
+                on_case(scenario.name, case.assessment.outcome)
             if progress:
                 progress(len(records), len(plan.scenarios))
     if cancel.is_set():

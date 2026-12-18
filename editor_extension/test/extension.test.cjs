@@ -8,6 +8,9 @@ test("registers commands, respects trust and opens the scan report", async () =>
     const calls = [];
     const output = { show() {}, append() {}, appendLine() {}, dispose() {} };
     const fake = {
+        EventEmitter: class { constructor() { this.event = () => {}; } fire() {} dispose() {} },
+        TreeItem: class { constructor(label) { this.label = label; } },
+        ThemeIcon: class {},
         ProgressLocation: { Notification: 1 },
         Uri: { file: fsPath => ({ fsPath }) },
         workspace: {
@@ -16,6 +19,7 @@ test("registers commands, respects trust and opens the scan report", async () =>
             fs: { stat: async () => ({}) }
         },
         window: {
+            registerTreeDataProvider: () => ({ dispose() {} }),
             createOutputChannel: () => output,
             showWarningMessage: async () => {},
             showErrorMessage: async () => {},
@@ -39,7 +43,9 @@ test("registers commands, respects trust and opens the scan report", async () =>
         return request === "vscode" ? fake : originalLoad.call(this, request, ...args);
     };
     try {
-        require("../out/extension.js").activate({ subscriptions: [] });
+        require("../out/extension.js").activate({
+            subscriptions: [], workspaceState: { get: () => undefined, update: async () => {} }
+        });
         assert.equal(commands.size, 5);
         await commands.get("apiTester.scan")();
         assert.equal(calls.length, 0);

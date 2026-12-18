@@ -291,3 +291,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files**  PRD.md, ASSUMPTIONS.md, STEPS.md and README.md
 
 **Verification**  Checked the documents against the implemented CLI, settings and local fixtures.
+
+## 025 — Add the named VS Code sidebar
+
+**Decision**  Name the extension AI API Testing by Dheeksha and add an Activity Bar view with scan, report, inspect, replay and cancel actions. Keep the existing extension identifier so installation upgrades it.
+
+**Reason**  The owner wants to find the tool directly in VS Code. Show progress in the sidebar and each completed check in the Output panel or CLI with --progress.
+
+**Alternative**  Keep using the command palette alone.
+
+**Effect**  The Python engine reports check outcomes as it runs. Version 0.2.0 of the engine and extension provide the new interface.
+
+**Files**  editor_extension/, scan_api.py, command_line.py, pyproject.toml and __init__.py
+
+**Verification**  TypeScript compilation and VSIX packaging succeeded. The local VSIX and Python wheel were installed. The sidebar has not been inspected in the VS Code window.

@@ -2,11 +2,47 @@ import * as vscode from "vscode";
 import * as path from "node:path";
 import { startEngine, Engine } from "./process";
 
+class TesterSidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
+    private readonly changes = new vscode.EventEmitter<vscode.TreeItem | undefined>();
+    readonly onDidChangeTreeData = this.changes.event;
+    status = "Ready to scan";
+
+    refresh(status: string) {
+        this.status = status;
+        this.changes.fire(undefined);
+    }
+
+    getTreeItem(item: vscode.TreeItem) { return item; }
+
+    getChildren(): vscode.TreeItem[] {
+        const status = new vscode.TreeItem(this.status);
+        status.iconPath = new vscode.ThemeIcon("info");
+        const actions: [string, string, string][] = [
+            ["Run scan", "apiTester.scan", "play"],
+            ["Open report", "apiTester.report", "file-code"],
+            ["Inspect OpenAPI", "apiTester.inspect", "search"],
+            ["Replay saved plan", "apiTester.replay", "debug-restart"],
+            ["Cancel scan", "apiTester.cancel", "stop"]
+        ];
+        return [status, ...actions.map(([label, command, icon]) => {
+            const item = new vscode.TreeItem(label);
+            item.iconPath = new vscode.ThemeIcon(icon);
+            item.command = { command, title: label };
+            return item;
+        })];
+    }
+
+    dispose() { this.changes.dispose(); }
+}
+
 export function activate(context: vscode.ExtensionContext) {
-    const output = vscode.window.createOutputChannel("API Tester");
+    const output = vscode.window.createOutputChannel("AI API Testing by Dheeksha");
     let active: Engine | undefined;
-    let lastReport: vscode.Uri | undefined;
-    context.subscriptions.push(output);
+    const savedReport = context.workspaceState.get<string>("apiTester.lastReport");
+    let lastReport: vscode.Uri | undefined = savedReport ? vscode.Uri.file(savedReport) : undefined;
+    const sidebar = new TesterSidebar();
+    context.subscriptions.push(output, sidebar,
+        vscode.window.registerTreeDataProvider("apiTester.sidebar", sidebar));
 
     async function chooseFile(title: string, extensions: string[]): Promise<vscode.Uri | undefined> {
         const files = await vscode.window.showOpenDialog({
@@ -40,13 +76,25 @@ export function activate(context: vscode.ExtensionContext) {
             args.push("--plan", plan.fsPath);
         }
         if (kind !== "inspect") args.push("--output", reportDir);
+        if (kind !== "inspect") args.push("--progress");
         const python = vscode.workspace.getConfiguration("apiTester").get<string>("pythonPath", "python");
         output.show(true);
         output.appendLine("Starting " + kind + "...");
+        sidebar.refresh("Running " + kind);
         await vscode.window.withProgress({
-            location: vscode.ProgressLocation.Notification, title: "API Tester: " + kind, cancellable: true
+            location: vscode.ProgressLocation.Notification, title: "AI API Testing: " + kind, cancellable: true
         }, async (_progress, token) => {
-            const engine = startEngine(python, args, root, text => output.append(text));
+            let pending = "";
+            const engine = startEngine(python, args, root, text => {
+                output.append(text);
+                pending += text;
+                const lines = pending.split("\n");
+                pending = lines.pop() ?? "";
+                for (const line of lines) {
+                    const match = line.match(/^\[(\d+\/\d+)\]/);
+                    if (match) sidebar.refresh("Running " + match[1]);
+                }
+            });
             active = engine;
             const subscription = token.onCancellationRequested(() => engine.child.kill());
             try {
@@ -58,6 +106,9 @@ export function activate(context: vscode.ExtensionContext) {
                     try {
                         await vscode.workspace.fs.stat(report);
                         lastReport = report;
+                        await context.workspaceState.update("apiTester.lastReport", report.fsPath);
+                        sidebar.refresh(code === 0 ? "Scan passed" :
+                            code === 1 ? "Findings detected" : "Scan incomplete");
                         const choice = await vscode.window.showInformationMessage(
                             "API Tester finished. Result code " + code + ".", "Open Report");
                         if (choice === "Open Report") await vscode.env.openExternal(report);
@@ -71,6 +122,7 @@ export function activate(context: vscode.ExtensionContext) {
             } finally {
                 subscription.dispose();
                 active = undefined;
+                if (sidebar.status.startsWith("Running")) sidebar.refresh("Ready to scan");
             }
         });
     }

@@ -1,8 +1,8 @@
 {
   "name": "autonomous-rest-api-tester",
-  "displayName": "Autonomous REST API Tester",
+  "displayName": "AI API Testing by Dheeksha",
   "description": "Run local REST API scans and open their reports.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "local-api-tools",
   "engines": {
     "vscode": "^1.90.0"
@@ -12,6 +12,7 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
+    "onView:apiTester.sidebar",
     "onCommand:apiTester.scan",
     "onCommand:apiTester.inspect",
     "onCommand:apiTester.replay",
@@ -19,6 +20,23 @@
     "onCommand:apiTester.cancel"
   ],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "aiApiTesting",
+          "title": "AI API Testing by Dheeksha",
+          "icon": "assets/testing.svg"
+        }
+      ]
+    },
+    "views": {
+      "aiApiTesting": [
+        {
+          "id": "apiTester.sidebar",
+          "name": "AI API Testing by Dheeksha"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "apiTester.scan",

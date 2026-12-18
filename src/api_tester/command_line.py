@@ -35,10 +35,12 @@ def main() -> int:
     scan.add_argument("--dry-run", action="store_true", help="Print the generated plan without executing requests")
     scan.add_argument("--minimize", action="store_true", help="Try to shorten confirmed findings within the request budget")
     scan.add_argument("--ai", action="store_true", help="Send schema outlines to the configured AI provider for optional variations")
+    scan.add_argument("--progress", action="store_true", help="Print each completed check and its result")
     replay = commands.add_parser("replay", help="Run a saved plan against a configured target")
     replay.add_argument("--config", required=True)
     replay.add_argument("--plan", required=True)
     replay.add_argument("--output", default="reports/replay")
+    replay.add_argument("--progress", action="store_true", help="Print each completed check and its result")
     dashboard = commands.add_parser("dashboard", help="Start the local browser dashboard")
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.add_argument("--open", action="store_true", help="Open the dashboard in your browser")
@@ -75,8 +77,14 @@ def main() -> int:
             if args.command == "scan" and args.dry_run:
                 print(json.dumps(redact(plan.to_dict()), indent=2))
                 return 0
+            completed = 0
+            def show_case(name: str, outcome: str) -> None:
+                nonlocal completed
+                completed += 1
+                print(f"[{completed}/{len(plan.scenarios)}] {name} - {outcome}", flush=True)
             code, report = run_plan(settings, plan, args.output,
-                                    minimize=args.command == "scan" and args.minimize)
+                                    minimize=args.command == "scan" and args.minimize,
+                                    on_case=show_case if args.progress else None)
             print(f"Report: {report.resolve()}")
             return code
         except (OSError, ValueError, KeyError, TypeError, httpx.HTTPError, yaml.YAMLError) as exc:

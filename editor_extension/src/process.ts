@@ -8,7 +8,7 @@ export type Engine = {
 export function startEngine(python: string, args: string[], cwd: string,
     output: (text: string) => void): Engine {
     const child = spawn(python, ["-m", "api_tester", ...args], {
-        cwd, shell: false, windowsHide: true
+        cwd, shell: false, windowsHide: true, env: { ...process.env, PYTHONUTF8: "1" }
     });
     const finished = new Promise<number>((resolve, reject) => {
         child.stdout.on("data", chunk => output(chunk.toString()));

@@ -1,12 +1,18 @@
-# API Tester for VS Code
+﻿# AI API Testing by Dheeksha
 
-Install the Python package from the repository first with `python -m pip install -e .`.
-Build this extension with `npm ci`, `npm test` and `npm run package` from this folder.
-Install the resulting VSIX using Extensions → Install from VSIX.
+The VS Code Activity Bar has an **AI API Testing by Dheeksha** icon. Select it
+to see Run scan, Open report, Inspect OpenAPI, Replay saved plan and Cancel scan.
 
-Open a trusted workspace. Set `apiTester.pythonPath` to the Python executable that has
-the package installed. Use the command palette and search for **API Tester**.
-Select a settings file to scan, or an OpenAPI file to inspect. Replay requires a saved
-plan and a settings file for the target. Reports are stored under `.api-tester/reports`
-in the workspace. Use the cancellation command or progress notification to stop a run.
+Run scan asks for a settings YAML file. The extension uses the Python engine
+configured by `apiTester.pythonPath`. Point it to the Python executable where
+the engine is installed. A trusted workspace is required.
+
+The Output panel shows each completed check and its result. The sidebar shows
+scan progress and the final result. Reports open in your browser.
+
+## Local installation
+
+Build with `npm ci` and `npm run package` from this folder. Install the resulting
+VSIX using **Extensions: Install from VSIX**. Reload VS Code if prompted.
+
 The CLI and browser dashboard also work independently.
