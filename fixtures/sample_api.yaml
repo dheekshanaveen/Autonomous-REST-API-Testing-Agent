@@ -1,0 +1,69 @@
+openapi: 3.1.0
+info:
+  title: Local sample API
+  version: 1.0.0
+security:
+  - bearer: []
+paths:
+  /me:
+    get:
+      operationId: currentUser
+      responses:
+        '200':
+          description: Current identity
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: {type: string}
+        '401': {description: Sign in required}
+  /items:
+    post:
+      operationId: createItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string, minLength: 1}
+      responses:
+        '201': {description: Created}
+        '401': {description: Sign in required}
+        '422': {description: Invalid input}
+  /items/{id}:
+    get:
+      operationId: readItem
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200': {description: Item}
+        '401': {description: Sign in required}
+        '403': {description: Forbidden}
+        '404': {description: Not found}
+  /catalog:
+    get:
+      operationId: catalog
+      security: []
+      responses:
+        '200':
+          description: Catalog price
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [price]
+                properties:
+                  price: {type: integer}
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer

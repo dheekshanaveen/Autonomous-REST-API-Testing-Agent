@@ -32,3 +32,11 @@ Verification passed 7 tests.
 ## Request execution
 
 Added scoped HTTP execution, separate identity sessions, request budgets, cancellation and redacted result output. Verification passed 16 tests. The Windows environment continued to print the pyreadline cleanup warning after pytest exited successfully.
+
+## Testing engine and reports
+
+Implemented schema-based controls and invalid inputs, configured ownership checks, repeat verification, optional reduction and JSON/HTML reports. Saved plans with redacted fields require review before replay.
+
+The local HTTP fixture demonstrates response schema and ownership defects. The corrected fixture is tested with the saved plan. The engine does not infer arbitrary business rules or automatically resolve every path parameter.
+
+Verification passed 31 tests, including live HTTP scans. AI assistance, dashboard, editor integration and evaluation remain in progress.

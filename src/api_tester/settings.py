@@ -22,6 +22,7 @@ class Settings:
     max_requests: int
     timeout: float
     reset_path: str | None = None
+    reset_identity: str = ""
 
 
 def load_settings(path: str | Path) -> Settings:
@@ -60,8 +61,10 @@ def load_settings(path: str | Path) -> Settings:
     reset = data.get("reset_path")
     if reset is not None and (not isinstance(reset, str) or not reset.startswith("/") or reset.startswith("//")):
         raise ValueError("reset_path must be a relative API path.")
+    if reset and data.get("allow_reset") is not True:
+        raise ValueError("A reset endpoint requires allow_reset: true.")
     return Settings(spec, base, paths, methods, identities, data.get("ownership", []),
-                    data.get("scenarios", []), limit, timeout, reset)
+                    data.get("scenarios", []), limit, timeout, reset, str(data.get("reset_identity", "")))
 
 
 def identity_headers(settings: Settings, identity: str) -> dict[str, str]:

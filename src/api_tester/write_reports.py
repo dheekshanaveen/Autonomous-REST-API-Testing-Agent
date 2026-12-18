@@ -1,0 +1,47 @@
+"""Write local scan results in JSON and readable HTML."""
+
+from dataclasses import asdict
+from html import escape
+from pathlib import Path
+from typing import Any
+import json
+
+from api_tester.data_types import TestPlan, VerifiedCase
+from api_tester.run_requests import redact, safe_result
+
+
+def case_record(case: VerifiedCase) -> dict[str, Any]:
+    return {"name": case.scenario.name, "rule": case.scenario.rule, "assessment": asdict(case.assessment),
+            "requests": [safe_result(result) for result in case.runs[0]] if case.runs else [],
+            "replays": [[safe_result(result) for result in run] for run in case.runs[1:]],
+            "reduction": {"note": case.reduction_note, "attempts": case.reduction_attempts,
+                          "scenario": redact(case.reduced.to_dict()) if case.reduced else None}}
+
+
+def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any]]) -> Path:
+    folder = Path(output)
+    folder.mkdir(parents=True, exist_ok=True)
+    report = redact({"version": 1, "skipped": plan.skipped, "cases": records})
+    (folder / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    original_plan = plan.to_dict()
+    saved_plan = redact(original_plan)
+    saved_plan["replay_ready"] = saved_plan == original_plan
+    if not saved_plan["replay_ready"]:
+        saved_plan["replay_note"] = "Sensitive fields were removed. Supply a reviewed plan before replay."
+    (folder / "test_plan.json").write_text(json.dumps(saved_plan, indent=2), encoding="utf-8")
+    sections = []
+    for case in report["cases"]:
+        title = escape(str(case["name"]))
+        result = escape(str(case["assessment"]["outcome"]))
+        reason = escape(str(case["assessment"]["reason"]))
+        evidence = escape(json.dumps({"original": case["requests"], "replays": case["replays"],
+                                      "reduction": case["reduction"]}, indent=2))
+        sections.append(f"<section><h2>{title} — {result}</h2><p>{reason}</p>"
+                        f"<details><summary>Request evidence</summary><pre>{evidence}</pre></details></section>")
+    skipped = escape("\n".join(str(item) for item in report["skipped"])) or "None"
+    html = ("<!doctype html><html lang='en'><meta charset='utf-8'><title>API test report</title>"
+            "<style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}"
+            "section{border-top:1px solid #bbb;padding:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>"
+            "<h1>API test report</h1>" + "".join(sections) + f"<h2>Skipped checks</h2><pre>{skipped}</pre></html>")
+    (folder / "report.html").write_text(html, encoding="utf-8")
+    return folder / "report.html"

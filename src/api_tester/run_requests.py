@@ -10,7 +10,7 @@ import re
 
 import httpx
 
-from api_tester.data_types import RequestResult, Step
+from api_tester.data_types import RequestResult, Scenario, Step
 from api_tester.settings import Settings, identity_headers
 
 SENSITIVE = re.compile(r"password|passwd|secret|token|authorization|api.?key|cookie|credential", re.I)
@@ -36,7 +36,7 @@ def pointer(value: Any, path: str) -> Any:
     if path == "":
         return value
     if not path.startswith("/"):
-        raise ValueError("JSON pointers must be empty or start with /.") 
+        raise ValueError("JSON pointers must be empty or start with /.")
     try:
         for part in path[1:].split("/"):
             key = part.replace("~1", "/").replace("~0", "~")
@@ -78,6 +78,9 @@ class RequestRunner:
         return self
 
     def __exit__(self, *_: Any) -> None:
+        self.clear_sessions()
+
+    def clear_sessions(self) -> None:
         for client in self.clients.values():
             client.close()
         self.clients.clear()
@@ -145,3 +148,26 @@ class RequestRunner:
         finally:
             result.elapsed_ms = round((monotonic() - started) * 1000, 2)
         return result
+
+
+def run_scenario(runner: RequestRunner, scenario: Scenario) -> list[RequestResult]:
+    variables: dict[str, Any] = {}
+    results = []
+    for step in scenario.steps:
+        try:
+            result = runner.send(step, variables)
+        except ValueError as exc:
+            results.append(RequestResult(step.method, step.path, step.identity, {}, None,
+                                         None, None, 0, error=str(exc)))
+            break
+        results.append(result)
+        if result.error or result.truncated:
+            break
+        if step.capture:
+            try:
+                for name, location in step.capture.items():
+                    variables[name] = pointer(result.response_body, location)
+            except ValueError as exc:
+                result.error = str(exc)
+                break
+    return results

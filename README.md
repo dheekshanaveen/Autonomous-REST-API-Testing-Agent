@@ -1,29 +1,63 @@
 # Autonomous REST API Testing Agent
 
-A local testing engine for REST APIs. The planned interfaces are a command line, a browser dashboard and an editor extension. All interfaces will use the same engine and reports.
+A local engine that generates API tests from OpenAPI, executes scoped requests, checks results and writes reproducible reports. A browser dashboard and editor extension are planned.
 
-## Current status
+## Install
 
-The project foundation is ready. API inspection, test execution and reporting are planned in later phases. See [the status](docs/STATUS.md) for verified progress.
-
-## Local setup
-
-Use Python 3.11 or newer. From this folder, create and activate a virtual environment in PowerShell.
+Use Python 3.11 or newer. From the repository folder in PowerShell, run
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-python -m api_tester --version
 python -m pytest
 ```
 
-The installed command is `api-tester`. Run `api-tester --help` to see available commands.
+## Try the local sample
 
-## Planned structure
+Open one terminal and start the deliberately faulty sample API.
 
-- `src/api_tester/` contains the engine and interfaces.
-- `tests/` checks the engine.
-- `docs/STATUS.md` records completed work and verification.
+```powershell
+python fixtures/sample_api.py --faults
+```
 
-Reports and local credentials will stay outside version control.
+In a second terminal with the environment activated, run
+
+```powershell
+api-tester inspect fixtures/sample_api.yaml
+api-tester scan --config fixtures/scan_settings.yaml --output reports/sample --minimize
+```
+
+Open `reports/sample/report.html`. The JSON report and saved test plan are in the same folder. The sample has a response type fault and a private item ownership fault. The scanner checks live HTTP responses.
+
+Stop the sample server with Ctrl+C, then start it without `--faults`. Replay the saved plan against the corrected sample.
+
+```powershell
+python fixtures/sample_api.py
+api-tester replay --config fixtures/scan_settings.yaml --plan reports/sample/test_plan.json --output reports/fixed
+```
+
+Run the replay command in the second terminal. A confirmed finding returns exit code 1. Inconclusive or incomplete execution returns 2. Passing attempted checks return 0.
+
+## Configure another API
+
+Start with `fixtures/scan_settings.yaml`. Set the authorized target origin, OpenAPI file or same-origin URL, allowed paths and methods, request budget and timeout. Supply identities through environment variables using values such as `env:TEST_OWNER_AUTH` for a full header value. Add ownership rules only when the API has a known privacy policy and identity endpoint.
+
+State-changing findings require a configured reset endpoint and `allow_reset: true` to be confirmed. The endpoint must be within the allowed paths and POST must be permitted. Reset clears the target's test data, so configure it only for a dedicated test environment. Without a reset, state-changing candidates remain inconclusive.
+
+Use `--dry-run` with scan to inspect the generated plan before execution. Only configured targets are tested. The current reader supports OpenAPI 3.0 and 3.1 JSON schemas with bounded local references. It skips unsupported operations and reports why. The tool supports JSON bodies and configured header identities. Complex authentication, non-JSON bodies and general business-rule inference remain limited.
+
+## Project navigation
+
+- `read_api.py` reads the API description.
+- `plan_tests.py` creates requests and configured ownership scenarios.
+- `run_requests.py` sends requests within the configured scope.
+- `check_results.py` compares responses with rules.
+- `repeat_tests.py` verifies repeatable findings.
+- `reduce_tests.py` optionally shortens confirmed reproductions.
+- `write_reports.py` creates reports and saves plans.
+- `decision.md` records project decisions.
+- `docs/STATUS.md` records progress and verification.
+- `docs/BUILD_PLAN.md` contains the development roadmap.
+
+Keep scans within an explicitly authorized test environment. Reports may contain application data even after common secret fields are redacted. Review them before sharing.

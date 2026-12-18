@@ -1,0 +1,27 @@
+# Local sample identities are fictional and work only with sample_api.py.
+authorized: true
+spec: sample_api.yaml
+base_url: http://127.0.0.1:8766
+allowed_paths: [/me, /items, /catalog, /reset]
+methods: [GET, POST]
+max_requests: 250
+timeout: 5
+allow_reset: true
+reset_path: /reset
+identities:
+  owner:
+    Authorization: Bearer owner-demo
+  other:
+    Authorization: Bearer other-demo
+ownership:
+  - name: Private item ownership
+    policy: Only the creator may read an item.
+    create: createItem
+    read: readItem
+    identify: currentUser
+    owner: owner
+    other: other
+    identity_pointer: /id
+    created_id_pointer: /id
+    read_id_pointer: /id
+    denied: [403, 404]

@@ -193,3 +193,23 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files**  run_requests.py, data_types.py, test_requests.py
 
 **Verification**  Tests cover identity headers, redaction, path rejection, timeouts, cancellation, budgets and redirects.
+
+## 016 — Generate bounded tests and verify evidence
+
+**Decision** Generate valid controls and schema-invalid mutations. Use configured identities for ownership rules. Confirm a violation only when the same signature repeats, with a reset for state-changing scenarios.
+
+**Reason** An unexpected response alone does not establish a reliable defect.
+
+**Effect** Unsupported paths and missing prerequisites are reported. Optional reduction preserves the original evidence and runs within the request budget.
+
+**Files** plan_tests.py, check_results.py, repeat_tests.py, reduce_tests.py
+
+## 017 — Save readable reports and reviewed plans
+
+**Decision** Write JSON, escaped HTML and a frozen plan. Redact sensitive fields and mark changed plans as requiring review before replay.
+
+**Reason** Reports need evidence while saved secrets must not be exposed.
+
+**Effect** A redacted plan cannot be replayed by the CLI until reviewed and restored. The local fixture demonstrates faulty and corrected behavior.
+
+**Files** write_reports.py, command_line.py, fixtures and report tests
