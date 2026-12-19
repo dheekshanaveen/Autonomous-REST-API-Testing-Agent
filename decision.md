@@ -371,3 +371,25 @@ server startup and testing explicit. The dashboard remains unchanged.
 
 **Verification** tests/test_detect_project.py, editor_extension/test/extension.test.cjs,
 installed scan and replay, plus static checks of two local projects. See docs/STATUS.md.
+
+## 030 - Folder checks and repeatable scans (implemented)
+
+**Choice and reason** Replace the automatic browser launch from 029 with a folder picker and
+a readable Output summary. Keep HTML for live reports and explicit CLI exports. A selected folder
+can be outside the workspace, so run isolated Python from the installed extension, resolve
+relative interpreters against the workspace, and save reports in extension storage with UUIDs.
+Separate stderr from JSON to keep warnings readable. Use a nonblocking completion notification.
+Awaiting it previously kept the scan busy after the process ended. Run again stores only session
+arguments and reads current files, with one active process and a separate report per scan.
+
+**Scope and alternative** Rather than executing a cloned application or inventing an API contract,
+check Python syntax, basic notebook structure and package metadata locally. Show library clues
+and parse issues. Allow explicit, reviewed local GET availability checks with a loopback port,
+up to 20 selected literal routes rediscovered at execution, no credentials, and at most two
+requests per route. Omit response bodies from saved availability evidence. Treat 2xx as reachable,
+repeated 5xx as confirmed server errors, other statuses as inconclusive. Keep settings for full
+testing. No additional dependencies, automatic model evaluation or model calls.
+
+**Files and checks** detect_project.py, command_line.py, check_results.py, write_reports.py,
+extension.ts, process.ts, package versions 0.4.0, both READMEs, the plan and existing detection
+and editor tests. See docs/STATUS.md for verification.

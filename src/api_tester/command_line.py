@@ -10,11 +10,11 @@ import yaml
 
 from api_tester import __version__
 from api_tester.read_api import inspect_api
-from api_tester.settings import load_settings
+from api_tester.settings import Settings, load_settings
 from api_tester.plan_tests import build_plan
 from api_tester.run_requests import redact
 from api_tester.scan_api import run_plan
-from api_tester.data_types import TestPlan
+from api_tester.data_types import Scenario, Step, TestPlan
 from api_tester.write_reports import write_setup_report, write_overview
 from api_tester.detect_project import detect_project
 
@@ -30,6 +30,12 @@ def main() -> int:
     detect = commands.add_parser("detect", help="Summarize a local project without running it")
     detect.add_argument("folder", nargs="?", default=".")
     detect.add_argument("--output", help="Write project.html and project.json here")
+    local = commands.add_parser("local", help="Check selected GET routes on your running loopback server")
+    local.add_argument("folder")
+    local.add_argument("--port", required=True, type=int)
+    local.add_argument("--allow-get", action="append", required=True, metavar="PATH")
+    local.add_argument("--output", default="reports/local")
+    local.add_argument("--progress", action="store_true")
     inspect = commands.add_parser("inspect", help="List operations in an OpenAPI description")
     inspect.add_argument("spec", help="Local OpenAPI file or allowed URL")
     inspect.add_argument("--base-url", help="Allowed origin for a specification URL")
@@ -62,6 +68,25 @@ def main() -> int:
             return 0
         except (OSError, ValueError) as exc:
             print(f"Cannot detect project: {exc}", file=sys.stderr)
+            return 2
+    if args.command == "local":
+        try:
+            project = detect_project(args.folder)
+            paths = list(dict.fromkeys(args.allow_get))
+            if not 1 <= args.port <= 65535 or len(paths) > 20 or not set(paths) <= set(project["local_get_paths"]):
+                raise ValueError("Choose a valid port and up to 20 detected, literal GET paths.")
+            settings = Settings("", f"http://127.0.0.1:{args.port}", paths, ["GET"], {}, [], [], 2*len(paths), 4)
+            plan = TestPlan([Scenario(f"GET {path}", "Local availability only. Expect HTTP 2xx.",
+                                      [Step("GET", path)], "availability") for path in paths],
+                            ["No response schema, model quality or business logic checks in this mode."])
+            def show_local(name, result):
+                print(f"{name} - {result}", flush=True)
+            code, report = run_plan(settings, plan, args.output, project=project,
+                                    on_case=show_local if args.progress else None)
+            print(f"Report: {report.resolve()}")
+            return code
+        except (OSError, ValueError, httpx.HTTPError) as exc:
+            print(f"Cannot check local API: {exc}", file=sys.stderr)
             return 2
     if args.command == "dashboard":
         from api_tester.local_dashboard import serve

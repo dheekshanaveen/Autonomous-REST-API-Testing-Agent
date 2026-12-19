@@ -39,6 +39,14 @@ def assess_contract(step: Step, result: RequestResult) -> Assessment:
 def assess(scenario: Scenario, results: list[RequestResult]) -> Assessment:
     if len(results) != len(scenario.steps) or any(r.error or r.truncated for r in results):
         return Assessment("inconclusive", "execution", "The scenario did not complete.")
+    if scenario.check == "availability" and len(results) == 1:
+        status = results[0].status or 0
+        if 200 <= status < 300:
+            return Assessment("pass", "availability", f"Server responded with HTTP {status}.")
+        if status >= 500:
+            return Assessment("candidate", "server_error", f"Server returned HTTP {status}.", f"server:{status}")
+        return Assessment("inconclusive", "availability",
+                          f"HTTP {status}. Check the route, sign-in and required inputs.")
     if scenario.check == "negative":
         if len(results) != 2 or not 200 <= (results[0].status or 0) < 300:
             return Assessment("inconclusive", "control", "The valid control request did not succeed.")

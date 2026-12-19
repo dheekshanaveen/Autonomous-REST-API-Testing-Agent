@@ -13,7 +13,7 @@ from api_tester.read_api import METHODS
 
 IGNORE = {"node_modules", "venv", "env", "__pycache__", "dist", "build", "out",
           "vendor", "fixtures", "examples", "coverage", "reports", "target", "tests", "test", "site-packages"}
-LANGUAGES = {".py": "Python", ".js": "JavaScript", ".mjs": "JavaScript",
+LANGUAGES = {".py": "Python", ".ipynb": "Jupyter", ".js": "JavaScript", ".mjs": "JavaScript",
              ".cjs": "JavaScript", ".ts": "TypeScript", ".tsx": "TypeScript",
              ".jsx": "JavaScript", ".java": "Java", ".go": "Go", ".cs": "C#"}
 MAX_BYTES = 512_000
@@ -210,6 +210,9 @@ def detect_project(folder):
                                     "settings", "port_hints", "manifests", "access_hints", "services", "warnings")}
     routes = []
     count = 0
+    checked = {"Python syntax": 0, "Notebook structure": 0, "Package metadata": 0}
+    issues = []
+    found["libraries"] = set()
     description = None
 
     def add(verb, route, file, line, fields):
@@ -231,14 +234,35 @@ def detect_project(folder):
         if path.name.lower() in {"package.json", "requirements.txt", "pyproject.toml", "dockerfile", "pom.xml", "go.mod"}:
             found["manifests"].add(file)
         try:
-            if file == "pyproject.toml":
+            if ext == ".ipynb":
+                notebook = json.loads(source)
+                if not isinstance(notebook, dict) or not isinstance(notebook.get("cells"), list):
+                    raise ValueError("Missing notebook cells")
+                code = []
+                for cell in notebook["cells"]:
+                    if not isinstance(cell, dict) or "cell_type" not in cell or "source" not in cell:
+                        raise ValueError("Invalid notebook cell")
+                    lines = cell["source"]
+                    if isinstance(lines, list) and all(isinstance(x, str) for x in lines):
+                        lines = "".join(lines)
+                    if not isinstance(lines, str):
+                        raise ValueError("Invalid notebook source")
+                    if cell["cell_type"] == "code":
+                        code.append(lines)
+                source = "\n".join(code)
+                checked["Notebook structure"] += 1
+            if path.name == "pyproject.toml":
                 metadata = tomllib.loads(source).get("project")
-                if isinstance(metadata, dict):
+                checked["Package metadata"] += 1
+                if file == "pyproject.toml" and isinstance(metadata, dict):
                     description = metadata.get("description")
             if ext in {".yaml", ".yml", ".json"}:
                 document(source, file, found, add)
                 if path.name == "package.json":
                     package = json.loads(source)
+                    if not isinstance(package, dict):
+                        raise ValueError("Invalid package")
+                    checked["Package metadata"] += 1
                     if file == "package.json" and isinstance(package, dict) and not description:
                         description = package.get("description")
                     scripts = package.get("scripts") if isinstance(package, dict) else None
@@ -251,6 +275,10 @@ def detect_project(folder):
             imports = source if ext in {".toml", ".txt"} else "\n".join(
                 line for line in source.splitlines()
                 if re.match(r"^\s*(?:from |import |(?:const|let|var) .+require\()", line))
+            for library in ("sklearn", "scikit-learn", "torch", "tensorflow", "keras", "transformers",
+                            "langchain", "langgraph", "crewai", "openai", "pandas", "numpy", "xgboost"):
+                if re.search(rf"(?i)\b{library}\b", imports):
+                    found["libraries"].add(library)
             for name in ("FastAPI", "Flask", "Django", "Express", "Fastify", "NestJS"):
                 if re.search(rf"(?i)\b{name}\b", imports):
                     found["frameworks"].add(name)
@@ -268,9 +296,12 @@ def detect_project(folder):
                     found["port_hints"].add(f"{port} ({file})")
             if ext == ".py":
                 python_routes(source, file, found, add)
+                checked["Python syntax"] += 1
             elif ext in {".js", ".ts", ".mjs", ".cjs"}:
                 javascript_routes(source, file, found, add)
-        except (SyntaxError, ValueError, RecursionError, OverflowError, yaml.YAMLError):
+        except (SyntaxError, ValueError, RecursionError, OverflowError, yaml.YAMLError) as exc:
+            location = f":{exc.lineno}" if getattr(exc, "lineno", None) else ""
+            issues.append(f"{file}{location} ({type(exc).__name__})")
             found["warnings"].add(f"Could not parse {file}.")
     if len(found["entry_points"]) > 1:
         found["warnings"].add("Several possible servers were found. Check which one serves the routes you want.")
@@ -278,14 +309,20 @@ def detect_project(folder):
         found["warnings"].add("No local OpenAPI 3 file found." + (
             " FastAPI often serves /openapi.json when running." if "FastAPI" in found["frameworks"] else ""))
     if not found["settings"]:
-        found["warnings"].add("No scan settings found here. Choose an existing settings file or prepare one before scanning.")
+        found["warnings"].add("No settings found. Full scans require settings. Local GET checks can run without them.")
     summary = describe(routes)
+    if not routes and found["libraries"]:
+        summary = "Uses " + ", ".join(sorted(found["libraries"])) + ". No supported REST routes found."
     if isinstance(description, str) and re.fullmatch(r"[\w ,.'()!+-]{5,240}", description) and not re.search(
             r"(?i)password|secret|token|api.?key|bearer|[\w-]{32,}", description):
-        summary = "Project description: " + description.strip()
+        summary = "Project description: " + description.strip().rstrip(".") + "."
         if routes:
             summary += " " + describe(routes)
         else:
             summary += " No supported REST routes were identified."
-    return {"name": root.name, "files_read": count, "summary": summary,
+    choices = sorted({r["path"] for r in routes if r["method"] == "GET" and
+                      re.fullmatch(r"/[a-zA-Z0-9_./-]*", r["path"]) and "//" not in r["path"]
+                      and not {".", ".."}.intersection(r["path"].split("/"))})
+    return {"file_checks": checked, "parse_issues": issues, "local_get_paths": choices,
+            "name": root.name, "files_read": count, "summary": summary,
             "routes": routes, **{key: sorted(values) for key, values in found.items()}}

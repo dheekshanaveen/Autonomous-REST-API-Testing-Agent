@@ -15,10 +15,18 @@ python -m pytest
 
 ## Detect a project before testing
 
-Open a trusted folder in VS Code and choose **API Testing by Dheeksha -> Detect project**.
-In a multi-folder workspace choose the application's source folder. The overview opens in your browser.
-Run scan and Replay also refresh the overview in their reports. Open report keeps the last scan.
-Set `apiTester.pythonPath` to the absolute path of the virtual environment's Python for use across projects.
+From a trusted VS Code workspace choose **API Testing by Dheeksha -> Detect project**.
+Select any local source folder. Read the summary in Output. The extension does not execute cloned code.
+It checks Python parsing, basic notebook structure and package metadata where supported.
+These file checks do not measure model quality or run the project's own tests.
+
+For an already running local HTTP server use **Check local API**. Enter the port and select up to
+20 literal GET paths you own and know are safe to repeat. No OpenAPI or YAML required.
+HTTP 2xx passes availability only. Other responses need review. Repeated 5xx results are findings.
+No redirects, credentials or request bodies are used. Response bodies are omitted from this report.
+**Run again** reuses the last action and inputs in this session. File changes are read on every run.
+The extension saves fresh scan reports in VS Code extension storage and offers **Open report**.
+Use the installed engine in a virtual environment and set apiTester.pythonPath to its absolute Python path.
 
 From the tester directory, try the same workflow on the sample:
 
@@ -28,9 +36,11 @@ Invoke-Item reports/overview/project.html
 ```
 
 Use any local folder in place of fixtures. Omit --output for JSON on stdout.
+With the sample server running on port 8766, try
+`python -m api_tester local fixtures --port 8766 --allow-get /catalog --progress`.
 Add `--project fixtures` to scan or replay to include an overview in report.html and report.json.
 Detection reads local files only. It never starts the application, sends requests or authorizes a scan.
-Review possible start commands and settings before use. Live testing still needs a running API,
+Review possible start commands and settings before use. A full contract scan needs a running API,
 its OpenAPI description and authorized settings. The source folder and configured target can differ.
 
 The detector looks for common FastAPI, Flask, Express and Fastify declarations and local OpenAPI 3

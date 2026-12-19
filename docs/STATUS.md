@@ -77,3 +77,16 @@ The new repository is configured as origin. Earlier GitHub writes and local Git 
   The tester itself now uses its package description and excludes the nested shopping fixture.
 - Static hints can miss dynamic routes, nested request types and configuration. No automatic
   settings generation, server launch, or validation that a folder matches the running server.
+
+## Phase 14 - repeatable folder checks, 2026-12-19
+
+- Installed 0.4.0 engine and extension. Verified VS Code registration, with mocked editor tests
+  rather than a live visual check. 49 pytest tests and 3 Node tests passed.
+- Repeated the editor scan 12 times with unresolved notifications and distinct output paths.
+  Ran 10 local GET checks against the same sample server without a spec in the Python test,
+  and separately verified 10 fresh installed CLI runs with individual reports.
+- Installed detection read the chatbot (11 route declarations, two package checks) and lending
+  source (five route declarations, 37 Python syntax checks). These were offline checks.
+- Live quick checks need a running HTTP server on 127.0.0.1 and selected fixed GET routes.
+  Detailed contract tests still use settings. Detection does not run arbitrary repositories,
+  assess AI accuracy or guarantee full route coverage.

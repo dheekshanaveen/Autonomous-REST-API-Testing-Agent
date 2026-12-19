@@ -219,6 +219,12 @@ entry points, authentication hints and setup gaps before testing and alongside s
 Verify unsupported folders, sample isolation, local detection and live scan/report compatibility.
 Keep settings generation and automatic server startup separate.
 
+### Phase 14 - folder checks and repeatable runs
+
+Choose local folders, show results in Output, check supported file formats offline and offer
+explicitly selected local GET checks without a spec. Verify repeated runs while notifications
+are unanswered, separate reports, changed inputs and non-API folders.
+
 ## Learning prompt
 
 ```text

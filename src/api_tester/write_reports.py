@@ -24,6 +24,10 @@ POSSIBLE_CAUSES = {
 
 def case_record(case: VerifiedCase) -> dict[str, Any]:
     cause = POSSIBLE_CAUSES.get(case.assessment.category) if case.assessment.outcome == "confirmed" else None
+    if case.scenario.check == "availability":
+        for run in case.runs:
+            for result in run:
+                result.response_body = None
     return {"name": case.scenario.name, "rule": case.scenario.rule, "assessment": asdict(case.assessment),
             "possible_cause": cause,
             "requests": [safe_result(result) for result in case.runs[0]] if case.runs else [],
@@ -35,7 +39,7 @@ def case_record(case: VerifiedCase) -> dict[str, Any]:
 def overview_html(project: dict | None) -> str:
     if project is None:
         return ""
-    labels = {"languages": "Languages", "frameworks": "Possible frameworks",
+    labels = {"libraries": "Library clues", "parse_issues": "File issues", "languages": "Languages", "frameworks": "Possible frameworks",
               "services": "Services mentioned", "access_hints": "Sign-in clues",
               "entry_points": "Possible server files", "port_hints": "Possible ports",
               "start_hints": "Possible start commands (review first)", "manifests": "Project files",
@@ -47,6 +51,7 @@ def overview_html(project: dict | None) -> str:
         location = route["file"] + (f":{route['line']}" if route["line"] else "")
         rows.append(f"<tr><td><b>{escape(route['method'])}</b> {escape(route['path'])}</td>"
                     f"<td>{escape(', '.join(route['inputs'])) or 'Unknown'}</td><td>{escape(location)}</td></tr>")
+    facts += "<dt>File checks passed</dt><dd>" + "<br>".join(f"{escape(k)}: {v}" for k, v in project["file_checks"].items()) + "</dd>"
     notes = "".join(f"<li>{escape(note)}</li>" for note in project["warnings"])
     return f"""<style>
     .project{{background:#f1f7fb;color:#142c42;border-radius:14px;padding:1.3rem;overflow-wrap:anywhere}}

@@ -102,3 +102,51 @@ def test_project_description_takes_priority_over_samples(tmp_path):
     assert "local API testing tool" in result["summary"]
     assert not result["frameworks"] and not result["routes"]
     assert detect_project(sample)["routes"][0]["path"] == "/orders"
+
+
+def test_notebook_and_syntax_without_api(tmp_path):
+    (tmp_path / "train.ipynb").write_text(json.dumps({"cells": [
+        {"cell_type": "code", "source": ["import torch\n", "raise RuntimeError()"]}]}))
+    (tmp_path / "bad.py").write_text("def broken(:")
+    result = detect_project(tmp_path)
+    assert result["file_checks"]["Notebook structure"] == 1
+    assert "torch" in result["libraries"]
+    assert "bad.py:1" in result["parse_issues"][0]
+    assert result["local_get_paths"] == []
+
+
+def test_local_without_spec_repeated_and_scoped(tmp_path, monkeypatch):
+    from fixtures.sample_api import make_server
+    from threading import Thread
+    (tmp_path / "server.py").write_text("""
+from flask import Flask
+app = Flask(__name__)
+@app.get('/catalog')
+def catalog(): pass
+@app.get('/me')
+def me(): pass
+@app.post('/items')
+def add(): pass
+""")
+    with make_server(0, False) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            args = ["api-tester", "local", str(tmp_path), "--port", str(server.server_port),
+                    "--output", str(tmp_path / "reports"), "--allow-get"]
+            for path in ("/items", "/missing", "//elsewhere"):
+                monkeypatch.setattr("sys.argv", args + [path])
+                assert main() == 2
+            for i in range(10):
+                monkeypatch.setattr("sys.argv", args + ["/catalog"])
+                assert main() == 0
+                report = json.loads((tmp_path / "reports/report.json").read_text())
+                assert report["coverage"] == {"pass": 1}
+                assert report["cases"][0]["requests"][0]["response_body"] is None
+            monkeypatch.setattr("sys.argv", args + ["/me"])
+            assert main() == 2
+            report = json.loads((tmp_path / "reports/report.json").read_text())
+            assert report["coverage"] == {"inconclusive": 1}
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)

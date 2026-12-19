@@ -34,7 +34,12 @@ test("registers commands, respects trust and opens the scan report", async () =>
     };
     const engine = require("../out/process.js");
     const originalStart = engine.startEngine;
-    engine.startEngine = (python, args, cwd) => {
+    engine.startEngine = (python, args, cwd, output) => {
+        if (args[0] === "detect") output(JSON.stringify({
+            name: "demo", summary: "Example", routes: [], file_checks: {}, parse_issues: [],
+            local_get_paths: ["/health"], port_hints: [], warnings: [], languages: [], frameworks: [],
+            libraries: [], services: [], entry_points: [], start_hints: [], access_hints: [], openapi: [], settings: []
+        }));
         calls.push({ python, args, cwd });
         return { child: { kill() {} }, finished: Promise.resolve(0) };
     };
@@ -44,9 +49,9 @@ test("registers commands, respects trust and opens the scan report", async () =>
     };
     try {
         require("../out/extension.js").activate({
-            subscriptions: [], workspaceState: { get: () => undefined, update: async () => {} }
+            globalStorageUri: { fsPath: process.cwd() }, extensionPath: process.cwd(), subscriptions: [], workspaceState: { get: () => undefined, update: async () => {} }
         });
-        assert.equal(commands.size, 6);
+        assert.equal(commands.size, 8);
         await commands.get("apiTester.scan")();
         await commands.get("apiTester.detect")();
         assert.equal(calls.length, 0);
@@ -56,14 +61,23 @@ test("registers commands, respects trust and opens the scan report", async () =>
         assert.equal(calls[0].args[2], "settings.yaml");
         assert.ok(opened[0].endsWith("report.html"));
         assert.ok(calls[0].args.includes("--project"));
-        fake.workspace.workspaceFolders.push({ uri: { fsPath: "second" } });
-        fake.window.showWorkspaceFolderPick = async () => fake.workspace.workspaceFolders[1];
-        fake.window.showOpenDialog = () => { throw Error("Detection must not ask for settings"); };
+        fake.window.showInformationMessage = () => new Promise(() => {});
+        for (let i = 0; i < 12; i++) await commands.get("apiTester.again")();
+        assert.equal(calls.length, 13);
+        assert.equal(new Set(calls.map(c => c.args[c.args.indexOf("--output") + 1])).size, 13);
+        fake.window.showOpenDialog = async options => {
+            assert.equal(options.canSelectFolders, true);
+            return [{ fsPath: "different project" }];
+        };
         await commands.get("apiTester.detect")();
-        assert.deepEqual(calls[1].args.slice(0, 3), ["detect", "second", "--output"]);
-        assert.ok(opened[1].endsWith("project.html"));
+        assert.deepEqual(calls.at(-1).args, ["detect", "different project"]);
+        assert.equal(opened.length, 1);
+        fake.window.showInputBox = async () => "8080";
+        fake.window.showQuickPick = async paths => paths;
+        await commands.get("apiTester.local")();
+        assert.deepEqual(calls.at(-1).args.slice(0,6), ["local", "different project", "--port", "8080", "--allow-get", "/health"]);
         await commands.get("apiTester.report")();
-        assert.equal(opened[2], opened[0]);
+        assert.ok(opened.at(-1).endsWith("report.html"));
     } finally {
         Module._load = originalLoad;
         engine.startEngine = originalStart;
