@@ -333,3 +333,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files** .vscode/settings.json, decision.md, docs/STATUS.md. Local scan artifacts remain ignored under reports/.
 
 **Verification** The configured interpreter returned version 0.2.0, including when spawned through Node without a shell as the extension does. The Yoru dry run loaded 10 scenarios. A live bounded local scan completed nine passing checks and one inconclusive missing-body check; live editor interaction remains unverified.
+
+## 028 - Evaluate the authorized lending project with isolated data (implemented)
+
+**Decision** Test the owner's local Agentic Lending System using the existing API engine and FastAPI's generated description. Supplement JSON scanning with local pytest multipart requests and parser checks, all with synthetic data. Keep project-specific scripts, descriptions, settings, credentials and results under ignored `reports/agentic-lending/`.
+
+**Reason** The project has five registered operations, including multipart uploads unsupported by the current JSON runner. Its relative SQLite URL permits an isolated working directory without editing application code or using existing applicant data.
+
+**Alternatives** Scan the existing database, skip upload routes, or implement general source discovery and multipart support in the product. The first risks altering existing data; the second leaves important routes untested; general product changes exceed this evaluation's scope.
+
+**Consequences** The local launcher imports the original application from a test working directory, binds port 14744 on loopback and adds a token-protected reset route affecting only its synthetic database. Original application routes remain unchanged. Capture the real OpenAPI description before adding the harness route, exclude multipart routes from automatic JSON planning, and cover their validation explicitly plus real file uploads separately. Separate script responsibilities are target startup, scan preparation, supplemental tests and combined reporting. Use the installed global target dependencies and tester .venv; no new dependencies. This is a local evaluation, not an implemented general folder/file discovery feature. Runtime credentials and generated evidence stay out of Git.
+
+**Files** decision.md, docs/STATUS.md; ignored reports/agentic-lending/serve_test_app.py, prepare_scan.py, test_lending.py, write_summary.py, README.md and generated artifacts. The lending project source and original database are unchanged.
+
+**Verification** The shared engine completed 38 checks with 99 requests: 36 passes and two KYC failures confirmed across clean resets. The final supplemental suite completed 29 tests: 23 passes and six failures, using 38 bounded HTTP requests. Failed checks include overlapping causes, not six independent bugs. Exact DOB/type/required-field checks, persistence, synthetic OCR/salary/bank uploads, invalid files and an intake/upload/KYC workflow were exercised. Original lending.db SHA-256 matched before/after. Detailed findings, policy observations, limitations and repeat commands are recorded locally and summarized in STATUS.md.

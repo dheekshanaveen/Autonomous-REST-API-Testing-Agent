@@ -21,7 +21,7 @@ The scanner needs an API description and explicit rules for business behavior. I
 
 ## GitHub
 
-The new repository is configured as origin. GitHub writes and local Git authentication failed in this environment. Local commits are ready to push after authentication is restored.
+The new repository is configured as origin. Earlier GitHub writes and local Git authentication failed; the interpreter fix was subsequently pushed successfully through the Git CLI to Autonomous-REST-API-Testing-Agent.
 
 ## Release verification
 
@@ -52,3 +52,15 @@ The new repository is configured as origin. GitHub writes and local Git authenti
 - Yoru was initially unavailable on port 14743. Started its existing server with placeholder AI keys for the configured limited checks.
 - `scan --config reports/yoru-chatbot/settings.yaml --output reports/yoru-chatbot/scan --progress` completed: nine passes and one inconclusive result for POST /chat without a body (HTTP 500). Exit code 1 was observed. The ignored report is at `reports/yoru-chatbot/scan/report.html`.
 - No reset is configured for confirming the state-changing candidate. Valid chat answers and external AI calls were not exercised. Live VS Code interaction remains unverified; the setting is read on each scan.
+
+## Agentic Lending System local evaluation - 2026-12-19
+
+- Located the owner's project at `C:\Users\dheek\projects\agentic_lending_system`. Inspected its source and imported the original FastAPI app from an isolated test working directory. No lending source edits or dependency installations were made.
+- Captured FastAPI's generated OpenAPI description. Tested all five registered operations: GET /, POST /apply/, POST /agent/ocr/both, POST /agent/kyc/ and POST /agent/income/upload_and_verify. A test-only, token-protected reset route reseeds the isolated SQLite database between cases.
+- `scan --config reports/agentic-lending/settings.yaml --dry-run`: 38 planned scenarios. Live scan with `--progress`: 36 passes, two confirmed KYC failures, 99 requests within the 160-request limit, exit 1. Both candidates reproduced after clean resets: optional PAN triggers `None.lower()`, and KYCResult rejects the supplied `pan_verified` field (the supplied `face_match_score` is also absent from the model).
+- `python -m pytest reports/agentic-lending/test_lending.py -q --tb=short -p no:cacheprovider --junitxml=reports/agentic-lending/supplemental-results.xml`: final result 23 passed, six failed, exit 1, 38 supplemental HTTP requests within a separate 70-request ceiling. These are target failures; several checks share a cause. Earlier focused iterations reproduced the OCR/parser failures before adding the real intake/upload/KYC workflow and optional-bank upload case.
+- Supplemental coverage includes intake persistence, supported DOB normalization, required form validation, unknown IDs, synthetic PNG Aadhaar/PAN uploads, combined OCR, successful synthetic salary and salary/bank verification, malformed-image handling, parser checks, and an intake -> upload -> KYC chain. The chain reaches KYC and returns HTTP 500.
+- Parser defects reproduced: Aadhaar's whitespace regex can absorb the DOB year across a newline; the salary-name regex can include the next Employee ID line. The tested PAN image yields the name `I` and is rejected; that layout result does not establish general real-document accuracy. Aadhaar and combined OCR upload checks also failed.
+- Negative income/loan amount, zero tenure, malformed email and future DOB were accepted. These are recorded as input-policy observations requiring requirements, not confirmed lending-policy violations. Several agent errors return HTTP 200 with error objects. KYC's field labelled aadhaar_match compares PAN fields; this was noted in source, not independently verified past the blocking failures.
+- Fraud, scoring, explanation and status router files are empty and unregistered. Their end-to-end behavior could not be tested. PDFs, real applicant documents, concurrency, external services and a clean dependency installation were not exercised. Pydantic reports deprecated V1-style validators. Missing direct OCR dependencies in the supplied requirements need review before a clean install.
+- The original lending.db hash matched before and after. Generated settings, reset credential, scripts and reports remain ignored under reports/agentic-lending/. Combined results: summary.html; shared API results: scan/report.html. Local README.md contains repeat commands. Product-wide source discovery, unit execution and multipart support remain proposed capabilities; the supplemental script is specific to this evaluation.
