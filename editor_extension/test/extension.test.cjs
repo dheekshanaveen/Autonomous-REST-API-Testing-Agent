@@ -46,14 +46,24 @@ test("registers commands, respects trust and opens the scan report", async () =>
         require("../out/extension.js").activate({
             subscriptions: [], workspaceState: { get: () => undefined, update: async () => {} }
         });
-        assert.equal(commands.size, 5);
+        assert.equal(commands.size, 6);
         await commands.get("apiTester.scan")();
+        await commands.get("apiTester.detect")();
         assert.equal(calls.length, 0);
         fake.workspace.isTrusted = true;
         await commands.get("apiTester.scan")();
         assert.equal(calls[0].args[0], "scan");
         assert.equal(calls[0].args[2], "settings.yaml");
         assert.ok(opened[0].endsWith("report.html"));
+        assert.ok(calls[0].args.includes("--project"));
+        fake.workspace.workspaceFolders.push({ uri: { fsPath: "second" } });
+        fake.window.showWorkspaceFolderPick = async () => fake.workspace.workspaceFolders[1];
+        fake.window.showOpenDialog = () => { throw Error("Detection must not ask for settings"); };
+        await commands.get("apiTester.detect")();
+        assert.deepEqual(calls[1].args.slice(0, 3), ["detect", "second", "--output"]);
+        assert.ok(opened[1].endsWith("project.html"));
+        await commands.get("apiTester.report")();
+        assert.equal(opened[2], opened[0]);
     } finally {
         Module._load = originalLoad;
         engine.startEngine = originalStart;

@@ -13,6 +13,34 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
+## Detect a project before testing
+
+Open a trusted folder in VS Code and choose **API Testing by Dheeksha -> Detect project**.
+In a multi-folder workspace choose the application's source folder. The overview opens in your browser.
+Run scan and Replay also refresh the overview in their reports. Open report keeps the last scan.
+Set `apiTester.pythonPath` to the absolute path of the virtual environment's Python for use across projects.
+
+From the tester directory, try the same workflow on the sample:
+
+```powershell
+python -m api_tester detect fixtures --output reports/overview
+Invoke-Item reports/overview/project.html
+```
+
+Use any local folder in place of fixtures. Omit --output for JSON on stdout.
+Add `--project fixtures` to scan or replay to include an overview in report.html and report.json.
+Detection reads local files only. It never starts the application, sends requests or authorizes a scan.
+Review possible start commands and settings before use. Live testing still needs a running API,
+its OpenAPI description and authorized settings. The source folder and configured target can differ.
+
+The detector looks for common FastAPI, Flask, Express and Fastify declarations and local OpenAPI 3
+files. It uses a short package description when available and infers possible features from route names.
+Services, inputs, authentication and ports are clues. Dynamic routes, mounted prefixes, model fields
+and runtime configuration may be missing. Multiple declarations can describe the same endpoint.
+It skips hidden paths, links, common generated folders, tests and nested fixtures/examples.
+Limits include 10,000 entries, about 20 MB total, 512 KB per file and 500 route declarations.
+Review reports before sharing because local filenames, route names and project metadata can be private.
+
 ## Try the local sample
 
 Open one terminal and start the deliberately faulty sample API.

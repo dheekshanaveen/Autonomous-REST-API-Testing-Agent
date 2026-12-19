@@ -347,3 +347,27 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files** decision.md, docs/STATUS.md; ignored reports/agentic-lending/serve_test_app.py, prepare_scan.py, test_lending.py, write_summary.py, README.md and generated artifacts. The lending project source and original database are unchanged.
 
 **Verification** The shared engine completed 38 checks with 99 requests: 36 passes and two KYC failures confirmed across clean resets. The final supplemental suite completed 29 tests: 23 passes and six failures, using 38 bounded HTTP requests. Failed checks include overlapping causes, not six independent bugs. Exact DOB/type/required-field checks, persistence, synthetic OCR/salary/bank uploads, invalid files and an intake/upload/KYC workflow were exercised. Original lending.db SHA-256 matched before/after. Detailed findings, policy observations, limitations and repeat commands are recorded locally and summarized in STATUS.md.
+
+## 029 - Detect a local project before scanning (implemented)
+
+**Decision** Use one bounded Python reader in detect_project.py, Python syntax trees, JavaScript
+patterns and local document parsing. Prefer short manifest descriptions and infer features from
+route names. Label inputs and launch hints as tentative. Skip nested fixtures, examples, dependencies,
+links and hidden files. Limit file count, size and declarations. Avoid copying script bodies,
+settings values or credentials. No new dependencies.
+
+**Reason and alternative** Importing projects could run arbitrary startup code. Sending source to
+a model would require external access. Local clues work offline but can miss frameworks and
+registration prefixes. Including nested samples incorrectly described this tester as a store.
+
+**Effect and files** command_line.py adds detect and optional --project for scan/replay.
+scan_api.py and write_reports.py carry a separate project section, including on setup failures.
+Standalone project.html and project.json leave the last scan intact. The VS Code adapter offers
+a workspace picker, opens the overview directly and includes fresh folder context on scans.
+Use isolated Python (-I) to avoid importing a same-named module from a target folder. This needs
+an installed engine. Version the engine and extension together at 0.3.0. Configure the user's
+apiTester.pythonPath for other workspaces since system Python lacks the package. Keep configuration,
+server startup and testing explicit. The dashboard remains unchanged.
+
+**Verification** tests/test_detect_project.py, editor_extension/test/extension.test.cjs,
+installed scan and replay, plus static checks of two local projects. See docs/STATUS.md.

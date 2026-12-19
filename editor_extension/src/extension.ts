@@ -18,6 +18,7 @@ class TesterSidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
         const status = new vscode.TreeItem(this.status);
         status.iconPath = new vscode.ThemeIcon("info");
         const actions: [string, string, string][] = [
+            ["Detect project", "apiTester.detect", "folder-opened"],
             ["Run scan", "apiTester.scan", "play"],
             ["Open report", "apiTester.report", "file-code"],
             ["Inspect OpenAPI", "apiTester.inspect", "search"],
@@ -51,7 +52,7 @@ export function activate(context: vscode.ExtensionContext) {
         return files?.[0];
     }
 
-    async function run(kind: "scan" | "inspect" | "replay") {
+    async function run(kind: "detect" | "scan" | "inspect" | "replay") {
         if (!vscode.workspace.isTrusted) {
             void vscode.window.showWarningMessage("Trust this workspace before running API tests.");
             return;
@@ -60,24 +61,34 @@ export function activate(context: vscode.ExtensionContext) {
             void vscode.window.showWarningMessage("An API Tester process is already running.");
             return;
         }
-        const root = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+        const folders = vscode.workspace.workspaceFolders;
+        const folder = folders && folders.length > 1
+            ? await vscode.window.showWorkspaceFolderPick({ placeHolder: "Choose the project to describe" })
+            : folders?.[0];
+        if (folders?.length && !folder) return;
+        const root = folder?.uri.fsPath;
         if (!root) {
             void vscode.window.showWarningMessage("Open a workspace folder first.");
             return;
         }
-        const config = await chooseFile(kind === "inspect" ? "Select OpenAPI description" : "Select scan settings",
-            ["yaml", "yml", "json"]);
-        if (!config) return;
-        const args = kind === "inspect" ? ["inspect", config.fsPath] : [kind, "--config", config.fsPath];
         const reportDir = path.join(root, ".api-tester", "reports", String(Date.now()));
+        const args: string[] = [kind];
+        if (kind === "detect") {
+            args.push(root, "--output", reportDir);
+        } else {
+            const config = await chooseFile(kind === "inspect" ? "Select OpenAPI description" : "Select scan settings",
+                ["yaml", "yml", "json"]);
+            if (!config) return;
+            if (kind === "inspect") args.push(config.fsPath);
+            else args.push("--config", config.fsPath, "--project", root, "--output", reportDir, "--progress");
+        }
         if (kind === "replay") {
             const plan = await chooseFile("Select saved test plan", ["json"]);
             if (!plan) return;
             args.push("--plan", plan.fsPath);
         }
-        if (kind !== "inspect") args.push("--output", reportDir);
-        if (kind !== "inspect") args.push("--progress");
-        const python = vscode.workspace.getConfiguration("apiTester").get<string>("pythonPath", "python");
+        if (active) return;
+        const python = vscode.workspace.getConfiguration("apiTester", folder?.uri).get<string>("pythonPath", "python");
         output.show(true);
         output.appendLine("Starting " + kind + "...");
         sidebar.refresh("Running " + kind);
@@ -101,7 +112,13 @@ export function activate(context: vscode.ExtensionContext) {
                 const code = await engine.finished;
                 output.appendLine("\nProcess exited with code " + code);
                 if (token.isCancellationRequested) return;
-                if (kind !== "inspect" && (code === 0 || code === 1 || code === 2)) {
+                if (kind === "detect" && code === 0) {
+                    const overview = vscode.Uri.file(path.join(reportDir, "project.html"));
+                    sidebar.refresh("Project overview ready");
+                    if (!await vscode.env.openExternal(overview)) output.appendLine(overview.fsPath);
+                    return;
+                }
+                if (kind !== "detect" && kind !== "inspect" && (code === 0 || code === 1 || code === 2)) {
                     const report = vscode.Uri.file(path.join(reportDir, "report.html"));
                     try {
                         await vscode.workspace.fs.stat(report);
@@ -128,6 +145,7 @@ export function activate(context: vscode.ExtensionContext) {
     }
 
     context.subscriptions.push(
+        vscode.commands.registerCommand("apiTester.detect", () => run("detect")),
         vscode.commands.registerCommand("apiTester.scan", () => run("scan")),
         vscode.commands.registerCommand("apiTester.inspect", () => run("inspect")),
         vscode.commands.registerCommand("apiTester.replay", () => run("replay")),

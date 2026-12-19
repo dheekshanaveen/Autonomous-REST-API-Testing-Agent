@@ -15,7 +15,8 @@ from api_tester.plan_tests import build_plan
 from api_tester.run_requests import redact
 from api_tester.scan_api import run_plan
 from api_tester.data_types import TestPlan
-from api_tester.write_reports import write_setup_report
+from api_tester.write_reports import write_setup_report, write_overview
+from api_tester.detect_project import detect_project
 
 
 def main() -> int:
@@ -26,6 +27,9 @@ def main() -> int:
     )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
+    detect = commands.add_parser("detect", help="Summarize a local project without running it")
+    detect.add_argument("folder", nargs="?", default=".")
+    detect.add_argument("--output", help="Write project.html and project.json here")
     inspect = commands.add_parser("inspect", help="List operations in an OpenAPI description")
     inspect.add_argument("spec", help="Local OpenAPI file or allowed URL")
     inspect.add_argument("--base-url", help="Allowed origin for a specification URL")
@@ -41,10 +45,24 @@ def main() -> int:
     replay.add_argument("--plan", required=True)
     replay.add_argument("--output", default="reports/replay")
     replay.add_argument("--progress", action="store_true", help="Print each completed check and its result")
+    for action in (scan, replay):
+        action.add_argument("--project", help="Include the local source folder overview in the report")
     dashboard = commands.add_parser("dashboard", help="Start the local browser dashboard")
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.add_argument("--open", action="store_true", help="Open the dashboard in your browser")
     args = parser.parse_args()
+    if args.command == "detect":
+        try:
+            project = detect_project(args.folder)
+            if args.output:
+                print(project["summary"])
+                print(f"Project overview: {write_overview(args.output, project).resolve()}")
+            else:
+                print(json.dumps(project, indent=2))
+            return 0
+        except (OSError, ValueError) as exc:
+            print(f"Cannot detect project: {exc}", file=sys.stderr)
+            return 2
     if args.command == "dashboard":
         from api_tester.local_dashboard import serve
         try:
@@ -61,7 +79,10 @@ def main() -> int:
             print(f"Cannot inspect API: {exc}", file=sys.stderr)
             return 2
     if args.command in {"scan", "replay"}:
+        project = None
         try:
+            if args.project:
+                project = detect_project(args.project)
             settings = load_settings(args.config)
             if args.command == "replay":
                 saved = json.loads(Path(args.plan).read_text(encoding="utf-8"))
@@ -82,7 +103,7 @@ def main() -> int:
                 nonlocal completed
                 completed += 1
                 print(f"[{completed}/{len(plan.scenarios)}] {name} - {outcome}", flush=True)
-            code, report = run_plan(settings, plan, args.output,
+            code, report = run_plan(settings, plan, args.output, project=project,
                                     minimize=args.command == "scan" and args.minimize,
                                     on_case=show_case if args.progress else None)
             print(f"Report: {report.resolve()}")
@@ -91,7 +112,7 @@ def main() -> int:
             print(f"Cannot scan API: {exc}", file=sys.stderr)
             if not (args.command == "scan" and args.dry_run):
                 try:
-                    report = write_setup_report(args.output, exc)
+                    report = write_setup_report(args.output, exc, project)
                     print(f"Setup report: {report.resolve()}", file=sys.stderr)
                 except OSError:
                     pass

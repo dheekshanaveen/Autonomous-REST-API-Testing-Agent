@@ -64,3 +64,16 @@ The new repository is configured as origin. Earlier GitHub writes and local Git 
 - Negative income/loan amount, zero tenure, malformed email and future DOB were accepted. These are recorded as input-policy observations requiring requirements, not confirmed lending-policy violations. Several agent errors return HTTP 200 with error objects. KYC's field labelled aadhaar_match compares PAN fields; this was noted in source, not independently verified past the blocking failures.
 - Fraud, scoring, explanation and status router files are empty and unregistered. Their end-to-end behavior could not be tested. PDFs, real applicant documents, concurrency, external services and a clean dependency installation were not exercised. Pydantic reports deprecated V1-style validators. Missing direct OCR dependencies in the supplied requirements need review before a clean install.
 - The original lending.db hash matched before and after. Generated settings, reset credential, scripts and reports remain ignored under reports/agentic-lending/. Combined results: summary.html; shared API results: scan/report.html. Local README.md contains repeat commands. Product-wide source discovery, unit execution and multipart support remain proposed capabilities; the supplemental script is specific to this evaluation.
+
+## Phase 13 - local project detection, 2026-12-19
+
+- Installed engine and VSIX 0.3.0 locally. Verified extension registration. The VS Code UI has
+  automated mock coverage and has not been checked visually. The user-level tester interpreter
+  points to the project's virtual environment and will need updating if that folder moves.
+- 47 pytest checks passed using a fresh temporary directory. Three npm tests passed.
+- Installed CLI scan and replay of the faulty sample each reported seven passes and two confirmed
+  findings with the project overview in HTML and JSON. No new live tests ran against user apps.
+- Local detection found 11 declarations across the chatbot sources and five in the lending project.
+  The tester itself now uses its package description and excludes the nested shopping fixture.
+- Static hints can miss dynamic routes, nested request types and configuration. No automatic
+  settings generation, server launch, or validation that a folder matches the running server.

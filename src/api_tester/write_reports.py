@@ -32,8 +32,55 @@ def case_record(case: VerifiedCase) -> dict[str, Any]:
                           "scenario": redact(case.reduced.to_dict()) if case.reduced else None}}
 
 
+def overview_html(project: dict | None) -> str:
+    if project is None:
+        return ""
+    labels = {"languages": "Languages", "frameworks": "Possible frameworks",
+              "services": "Services mentioned", "access_hints": "Sign-in clues",
+              "entry_points": "Possible server files", "port_hints": "Possible ports",
+              "start_hints": "Possible start commands (review first)", "manifests": "Project files",
+              "openapi": "OpenAPI files", "settings": "Scan settings"}
+    facts = "".join(f"<dt>{label}</dt><dd>{'<br>'.join(map(escape, project[key])) or 'Unknown'}</dd>"
+                    for key, label in labels.items())
+    rows = []
+    for route in project["routes"]:
+        location = route["file"] + (f":{route['line']}" if route["line"] else "")
+        rows.append(f"<tr><td><b>{escape(route['method'])}</b> {escape(route['path'])}</td>"
+                    f"<td>{escape(', '.join(route['inputs'])) or 'Unknown'}</td><td>{escape(location)}</td></tr>")
+    notes = "".join(f"<li>{escape(note)}</li>" for note in project["warnings"])
+    return f"""<style>
+    .project{{background:#f1f7fb;color:#142c42;border-radius:14px;padding:1.3rem;overflow-wrap:anywhere}}
+    .project dl{{display:grid;grid-template-columns:34% 1fr;gap:.6rem}}
+    .project dt,.project b{{color:#075e68;font-weight:650}}.project dd{{margin:0}}
+    .project table{{width:100%;text-align:left;border-collapse:collapse;table-layout:fixed}}
+    .project td,.project th{{padding:.5rem;border-bottom:1px solid #c5d8e2}}
+    .project summary{{cursor:pointer;font-weight:650}}.project li{{margin:.4rem 0}}
+    </style><article class="project"><small>LOCAL PROJECT OVERVIEW &middot; {project['files_read']} files read</small>
+    <h2>{escape(project['name'])}</h2><p>{escape(project['summary'])}</p>
+    <dl>{facts}</dl><h3>Before testing</h3><ul>{notes}</ul>
+    <p>Review the server, API description and allowed operations in your settings before running a scan.
+    Detection alone makes no requests.</p>
+    <details open><summary>{len(rows)} route declarations</summary>
+    <p>These are clues from the selected folder. Routes can overlap, have additional prefixes or belong to
+    different servers. Input names may be function arguments. Only scan results show what was tested.</p>
+    <table><thead><tr><th>Operation</th><th>Possible inputs</th><th>Source</th></tr></thead>
+    <tbody>{''.join(rows)}</tbody></table></details></article>"""
+
+
+def write_overview(output: str | Path, project: dict) -> Path:
+    folder = Path(output)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
+    page = ("<!doctype html><html lang='en'><meta charset='utf-8'>"
+            "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+            "<title>Project overview</title><style>body{font:16px/1.5 system-ui;max-width:940px;"
+            "margin:2rem auto;padding:0 1rem}</style><body>" + overview_html(project) + "</body></html>")
+    (folder / "project.html").write_text(page, encoding="utf-8")
+    return folder / "project.html"
+
+
 def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any]],
-                 metadata: dict[str, Any] | None = None) -> Path:
+                 metadata: dict[str, Any] | None = None, project: dict | None = None) -> Path:
     folder = Path(output)
     folder.mkdir(parents=True, exist_ok=True)
     completed = {r["name"] for r in records}
@@ -47,6 +94,8 @@ def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any
     report = redact({"version": 1, "scan": metadata or {}, "operations": list(operations.values()),
                      "coverage": dict(Counter(r["assessment"]["outcome"] for r in records)),
                      "skipped": plan.skipped, "cases": records})
+    if project:
+        report["project"] = project
     (folder / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     original_plan = plan.to_dict()
     saved_plan = redact(original_plan)
@@ -70,7 +119,7 @@ def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any
     html = ("<!doctype html><html lang='en'><meta charset='utf-8'><title>API test report</title>"
             "<style>body{font:16px system-ui;max-width:900px;margin:2rem auto;padding:0 1rem}"
             "section{border-top:1px solid #bbb;padding:1rem 0}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>"
-            "<h1>API test report</h1><pre>" + escape(json.dumps(report["scan"], indent=2)) +
+            "<h1>API test report</h1>" + overview_html(project) + "<h2>Scan results</h2><pre>" + escape(json.dumps(report["scan"], indent=2)) +
             "</pre><p>" + escape(str(report["coverage"])) + "</p>"
             "<details><summary>Operation coverage</summary><pre>" +
             escape(json.dumps(report["operations"], indent=2)) + "</pre></details>" +
@@ -79,10 +128,10 @@ def write_report(output: str | Path, plan: TestPlan, records: list[dict[str, Any
     return folder / "report.html"
 
 
-def write_setup_report(output: str | Path, error: Exception) -> Path:
+def write_setup_report(output: str | Path, error: Exception, project: dict | None = None) -> Path:
     """Record a setup failure without copying potentially sensitive configuration."""
     return write_report(output, TestPlan([], ["Scan setup failed. Check the settings and API description."]),
-                        [], {"setup_error": type(error).__name__})
+                        [], {"setup_error": type(error).__name__}, project)
 
 
 REPLAY_TEST = '''"""Run with API_TESTER_CONFIG pointing to an authorized target settings file."""

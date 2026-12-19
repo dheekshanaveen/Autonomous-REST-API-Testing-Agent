@@ -212,6 +212,13 @@ Build and verify the Python package and VSIX. Add reproducible dependency locks 
 Run the complete automated checks and a local end-to-end scan. Review security, privacy, failure handling and supported coverage. Update decision.md and docs/STATUS.md with evidence and outstanding limitations. Commit and push the verified release candidate. Keep deployment local and do not publish packages automatically.
 ```
 
+### Phase 13 - local project detection
+
+Summarize the selected folder without executing its code. Show possible routes, inputs, frameworks,
+entry points, authentication hints and setup gaps before testing and alongside scan results.
+Verify unsupported folders, sample isolation, local detection and live scan/report compatibility.
+Keep settings generation and automatic server startup separate.
+
 ## Learning prompt
 
 ```text
