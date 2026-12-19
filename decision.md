@@ -319,3 +319,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files** editor_extension/package.json, editor_extension/package-lock.json, editor_extension/src/extension.ts, editor_extension/README.md, docs/STATUS.md.
 
 **Verification** npm.cmd test passed all three existing tests, including workspace trust and missing Python paths. npm.cmd run package compiled TypeScript and built the ignored 0.2.1 VSIX. VS Code CLI successfully installed the update after permission to write outside the workspace. Live editor appearance has not been inspected. No new tests were added for this label-only change.
+
+## 027 - Set the interpreter for the repository folder (implemented)
+
+**Decision** Set `apiTester.pythonPath` to `.venv/Scripts/python.exe` in the repository's `.vscode/settings.json`.
+
+**Reason** Opening the repository folder does not apply the interpreter setting in the separate ignored Yoru workspace file. The extension otherwise launches global Python, where `api_tester` is not installed.
+
+**Alternatives** Open the Yoru workspace file, configure a user-wide absolute path, or install the engine into global Python. A folder setting keeps the existing Windows environment scoped to this project without embedding a user-specific path.
+
+**Consequences** This folder requires the installed Windows `.venv`. Other operating systems or differently named environments must override the setting. The separate Yoru workspace retains its absolute interpreter setting.
+
+**Files** .vscode/settings.json, decision.md, docs/STATUS.md. Local scan artifacts remain ignored under reports/.
+
+**Verification** The configured interpreter returned version 0.2.0, including when spawned through Node without a shell as the extension does. The Yoru dry run loaded 10 scenarios. A live bounded local scan completed nine passing checks and one inconclusive missing-body check; live editor interaction remains unverified.

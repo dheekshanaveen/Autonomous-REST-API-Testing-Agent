@@ -43,3 +43,12 @@ The new repository is configured as origin. GitHub writes and local Git authenti
 - `code.cmd --install-extension editor_extension/autonomous-rest-api-tester-0.2.1.vsix --force`: installed successfully with permission after the sandbox blocked writes to the user extension directory.
 - PowerShell blocked the npm.ps1 launcher; the npm.cmd launcher worked without changing execution policy.
 - Live editor appearance remains uninspected. Reload the VS Code window if the old label is still visible.
+
+## Repository interpreter fix - 2026-12-19
+
+- Added `.vscode/settings.json` so this repository folder uses `.venv/Scripts/python.exe` for the extension instead of global Python, resolving the reported `No module named api_tester` setup error.
+- The configured interpreter returned version 0.2.0 both directly and through Node's shell-free spawn, matching extension process creation. No engine code changed.
+- `scan --config reports/yoru-chatbot/settings.yaml --dry-run` loaded 10 scenarios successfully.
+- Yoru was initially unavailable on port 14743. Started its existing server with placeholder AI keys for the configured limited checks.
+- `scan --config reports/yoru-chatbot/settings.yaml --output reports/yoru-chatbot/scan --progress` completed: nine passes and one inconclusive result for POST /chat without a body (HTTP 500). Exit code 1 was observed. The ignored report is at `reports/yoru-chatbot/scan/report.html`.
+- No reset is configured for confirming the state-changing candidate. Valid chat answers and external AI calls were not exercised. Live VS Code interaction remains unverified; the setting is read on each scan.
