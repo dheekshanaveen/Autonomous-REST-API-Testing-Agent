@@ -305,3 +305,17 @@ For each new entry, record the choice, reason, alternatives considered, affected
 **Files**  editor_extension/, scan_api.py, command_line.py, pyproject.toml and __init__.py
 
 **Verification**  TypeScript compilation and VSIX packaging succeeded. The local VSIX and Python wheel were installed. The sidebar has not been inspected in the VS Code window.
+
+## 026 ? Rename the editor extension (implemented)
+
+**Decision** Replace the display name from decision 025 with API Testing by Dheeksha across the extension listing, Activity Bar label, sidebar, Output channel and progress notification. Release extension version 0.2.1 with its existing identifier and icon.
+
+**Reason** The name describes the API testing scope, retains authorship and fits the editor. AI is optional, so it need not lead the name.
+
+**Alternatives** Testing by Dheeksha is less specific; Mini Project Testing by Dheeksha is longer and describes the academic context rather than the function.
+
+**Consequences** Existing installations upgrade in place. A VS Code window reload may be needed to display the new labels. The Python engine is unchanged.
+
+**Files** editor_extension/package.json, editor_extension/package-lock.json, editor_extension/src/extension.ts, editor_extension/README.md, docs/STATUS.md.
+
+**Verification** npm.cmd test passed all three existing tests, including workspace trust and missing Python paths. npm.cmd run package compiled TypeScript and built the ignored 0.2.1 VSIX. VS Code CLI successfully installed the update after permission to write outside the workspace. Live editor appearance has not been inspected. No new tests were added for this label-only change.

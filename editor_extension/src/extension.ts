@@ -36,7 +36,7 @@ class TesterSidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
 }
 
 export function activate(context: vscode.ExtensionContext) {
-    const output = vscode.window.createOutputChannel("AI API Testing by Dheeksha");
+    const output = vscode.window.createOutputChannel("API Testing by Dheeksha");
     let active: Engine | undefined;
     const savedReport = context.workspaceState.get<string>("apiTester.lastReport");
     let lastReport: vscode.Uri | undefined = savedReport ? vscode.Uri.file(savedReport) : undefined;
@@ -82,7 +82,7 @@ export function activate(context: vscode.ExtensionContext) {
         output.appendLine("Starting " + kind + "...");
         sidebar.refresh("Running " + kind);
         await vscode.window.withProgress({
-            location: vscode.ProgressLocation.Notification, title: "AI API Testing: " + kind, cancellable: true
+            location: vscode.ProgressLocation.Notification, title: "API Testing by Dheeksha: " + kind, cancellable: true
         }, async (_progress, token) => {
             let pending = "";
             const engine = startEngine(python, args, root, text => {

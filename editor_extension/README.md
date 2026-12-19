@@ -1,6 +1,6 @@
-﻿# AI API Testing by Dheeksha
+﻿# API Testing by Dheeksha
 
-The VS Code Activity Bar has an **AI API Testing by Dheeksha** icon. Select it
+The VS Code Activity Bar has an **API Testing by Dheeksha** icon. Select it
 to see Run scan, Open report, Inspect OpenAPI, Replay saved plan and Cancel scan.
 
 Run scan asks for a settings YAML file. The extension uses the Python engine

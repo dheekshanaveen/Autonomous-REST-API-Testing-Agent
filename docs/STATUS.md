@@ -34,3 +34,12 @@ The new repository is configured as origin. GitHub writes and local Git authenti
 - The faulty fixture used 35 requests and found two declared issues. The corrected fixture used 27 requests and found none. Both planned coverage for four documented operations.
 - The VSIX build warns that no license file is present. The package is marked UNLICENSED pending an owner decision.
 - GitHub Actions is configured locally and has not run remotely. An independent third-party target has not been evaluated.
+
+## Editor name update ? 2026-12-19
+
+- Renamed the extension to **API Testing by Dheeksha**, including the flask icon label, sidebar, Output channel and progress notification. Version 0.2.1 retains the installed extension identifier.
+- `npm.cmd test`: all three tests passed; TypeScript compiled. Existing trust and missing-Python checks passed.
+- `npm.cmd run package`: built the ignored VSIX successfully; the existing missing-license warning remains.
+- `code.cmd --install-extension editor_extension/autonomous-rest-api-tester-0.2.1.vsix --force`: installed successfully with permission after the sandbox blocked writes to the user extension directory.
+- PowerShell blocked the npm.ps1 launcher; the npm.cmd launcher worked without changing execution policy.
+- Live editor appearance remains uninspected. Reload the VS Code window if the old label is still visible.

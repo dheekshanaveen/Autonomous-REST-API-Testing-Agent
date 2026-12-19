@@ -1,8 +1,8 @@
 {
   "name": "autonomous-rest-api-tester",
-  "displayName": "AI API Testing by Dheeksha",
+  "displayName": "API Testing by Dheeksha",
   "description": "Run local REST API scans and open their reports.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "local-api-tools",
   "engines": {
     "vscode": "^1.90.0"
@@ -24,7 +24,7 @@
       "activitybar": [
         {
           "id": "aiApiTesting",
-          "title": "AI API Testing by Dheeksha",
+          "title": "API Testing by Dheeksha",
           "icon": "assets/testing.svg"
         }
       ]
@@ -33,7 +33,7 @@
       "aiApiTesting": [
         {
           "id": "apiTester.sidebar",
-          "name": "AI API Testing by Dheeksha"
+          "name": "API Testing by Dheeksha"
         }
       ]
     },
