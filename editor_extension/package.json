@@ -1,8 +1,8 @@
 {
   "name": "autonomous-rest-api-tester",
-  "displayName": "API Testing by Dheeksha",
+  "displayName": "T/T++",
   "description": "Run local REST API scans and open their reports.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "local-api-tools",
   "engines": {
     "vscode": "^1.90.0"
@@ -27,7 +27,7 @@
       "activitybar": [
         {
           "id": "aiApiTesting",
-          "title": "API Testing by Dheeksha",
+          "title": "T/T++",
           "icon": "assets/testing.svg"
         }
       ]
@@ -36,46 +36,46 @@
       "aiApiTesting": [
         {
           "id": "apiTester.sidebar",
-          "name": "API Testing by Dheeksha"
+          "name": "T/T++"
         }
       ]
     },
     "commands": [
       {
         "command": "apiTester.local",
-        "title": "API Tester: Check Local API"
+        "title": "T/T++: Check Local API"
       },
       {
         "command": "apiTester.again",
-        "title": "API Tester: Run Again"
+        "title": "T/T++: Run Again"
       },
       {
         "command": "apiTester.detect",
-        "title": "API Tester: Detect Project"
+        "title": "T/T++: Detect Project"
       },
       {
         "command": "apiTester.scan",
-        "title": "API Tester: Run Scan"
+        "title": "T/T++: Run Scan"
       },
       {
         "command": "apiTester.inspect",
-        "title": "API Tester: Inspect OpenAPI"
+        "title": "T/T++: Inspect OpenAPI"
       },
       {
         "command": "apiTester.replay",
-        "title": "API Tester: Replay Saved Plan"
+        "title": "T/T++: Replay Saved Plan"
       },
       {
         "command": "apiTester.report",
-        "title": "API Tester: Open Report"
+        "title": "T/T++: Open Report"
       },
       {
         "command": "apiTester.cancel",
-        "title": "API Tester: Cancel Scan"
+        "title": "T/T++: Cancel Scan"
       }
     ],
     "configuration": {
-      "title": "API Tester",
+      "title": "T/T++",
       "properties": {
         "apiTester.pythonPath": {
           "type": "string",
@@ -105,5 +105,6 @@
     "untrustedWorkspaces": {
       "supported": false
     }
-  }
+  },
+  "icon": "assets/icon.png"
 }

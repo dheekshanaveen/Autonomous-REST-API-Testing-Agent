@@ -393,3 +393,9 @@ testing. No additional dependencies, automatic model evaluation or model calls.
 **Files and checks** detect_project.py, command_line.py, check_results.py, write_reports.py,
 extension.ts, process.ts, package versions 0.4.0, both READMEs, the plan and existing detection
 and editor tests. See docs/STATUS.md for verification.
+
+## 031 - T/T++ extension identity
+
+The editor display name is T/T++. The Marketplace image uses the selected TraceTick symbol, and the activity bar uses a monochrome checkmark so VS Code can adapt it to themes. The existing extension identifier, configuration keys and Python engine stay unchanged to preserve compatibility. Version 0.4.1 packages these presentation changes. The publisher remains local-api-tools until an owned Marketplace publisher is confirmed. A public release requires publisher access.
+
+Verification is recorded in docs/STATUS.md.
