@@ -19,3 +19,5 @@ reports/
 *.sqlite3
 .coverage
 htmlcov/
+
+debug.log
