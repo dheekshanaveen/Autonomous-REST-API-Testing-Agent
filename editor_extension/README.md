@@ -6,8 +6,9 @@ Detection never runs the selected code or opens a browser.
 
 Choose Check local API for simple availability tests. Enter the port of your
 running local HTTP server and select up to 20 GET paths safe to repeat. This
-uses no settings file or OpenAPI file. Run again repeats your last action with
-the same inputs. Run scan with settings and Replay still support full reports.
+uses no settings file or OpenAPI file. Run again starts the last API check, scan or saved-plan replay again using the
+current files. It remains available after a VS Code restart. Folder detection
+does not replace the last test. Each run makes a separate local report. Run scan with settings and Replay still support full reports.
 Use the installed Python engine in a virtual environment.
 
 Run scan asks for a settings YAML file. The extension uses the Python engine
@@ -23,3 +24,7 @@ Build with `npm ci` and `npm run package` from this folder. Install the resultin
 VSIX using **Extensions: Install from VSIX**. Reload VS Code if prompted.
 
 The CLI and browser dashboard also work independently.
+
+A scan generates a fresh plan. Replay runs the saved plan again. Both send new
+requests. Start the target first and reset its data where needed. Reports are
+saved in the extension storage so Open report can find them later.

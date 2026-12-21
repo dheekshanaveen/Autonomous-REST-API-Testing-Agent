@@ -2,7 +2,7 @@
   "name": "autonomous-rest-api-tester",
   "displayName": "T/T++",
   "description": "Run local REST API scans and open their reports.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "local-api-tools",
   "engines": {
     "vscode": "^1.90.0"

@@ -407,3 +407,11 @@ Verification is recorded in docs/STATUS.md.
 **Reason and consequences** A student can inspect a folder between demonstrations without losing the last test. Saving paths and arguments in workspace state keeps the command usable after a restart. Scan regenerates its plan from the current settings and specification. Replay deliberately uses its selected saved plan. Both execute requests again. The service must still be running and stateful tests still need suitable data and reset configuration.
 
 **Verification** Node editor tests cover twelve sequential executions, distinct report paths, detection between tests and restored state after activation. See docs/STATUS.md for current results.
+
+## 033 - Verify repeated scans against a changing server
+
+**Decision** Add an end-to-end test that starts a local HTTP service and runs eight full scans. The server changes from a successful response to a server error after six runs. Each run must contact the service and create a distinct HTML and JSON report. The last two scans must identify the new error.
+
+**Reason and scope** Checking process invocations alone cannot show that real requests occurred or that a report reflects changed behavior. This test covers the Python scan path. The Node tests separately cover editor repetition and persistence. It does not guarantee unlimited runs or reset real applications.
+
+**Files and verification** tests/test_repeat_runs.py, editor_extension/README.md, extension package metadata and docs/STATUS.md. The live test passed with eight independent scans. Release 0.4.2 packages the repeat-run changes.
