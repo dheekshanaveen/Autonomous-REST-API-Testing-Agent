@@ -6,6 +6,7 @@ test("registers commands, respects trust and opens the scan report", async () =>
     const commands = new Map();
     const opened = [];
     const calls = [];
+    const state = new Map();
     const output = { show() {}, append() {}, appendLine() {}, dispose() {} };
     const fake = {
         EventEmitter: class { constructor() { this.event = () => {}; } fire() {} dispose() {} },
@@ -49,7 +50,7 @@ test("registers commands, respects trust and opens the scan report", async () =>
     };
     try {
         require("../out/extension.js").activate({
-            globalStorageUri: { fsPath: process.cwd() }, extensionPath: process.cwd(), subscriptions: [], workspaceState: { get: () => undefined, update: async () => {} }
+            globalStorageUri: { fsPath: process.cwd() }, extensionPath: process.cwd(), subscriptions: [], workspaceState: { get: key => state.get(key), update: async (key, value) => { state.set(key, value); } }
         });
         assert.equal(commands.size, 8);
         await commands.get("apiTester.scan")();
@@ -72,6 +73,20 @@ test("registers commands, respects trust and opens the scan report", async () =>
         await commands.get("apiTester.detect")();
         assert.deepEqual(calls.at(-1).args, ["detect", "different project"]);
         assert.equal(opened.length, 1);
+        await commands.get("apiTester.again")();
+        assert.equal(calls.at(-1).args[0], "scan", "detect does not replace the last test");
+        assert.equal(calls.at(-1).args[2], "settings.yaml");
+        // A new extension activation represents an editor restart.
+        require("../out/extension.js").activate({
+            globalStorageUri: { fsPath: process.cwd() }, extensionPath: process.cwd(),
+            subscriptions: [], workspaceState: {
+                get: key => state.get(key), update: async (key, value) => { state.set(key, value); }
+            }
+        });
+        await commands.get("apiTester.again")();
+        assert.equal(calls.at(-1).args[0], "scan", "last test survives restart");
+        assert.notEqual(calls.at(-1).args.at(-2), calls.at(-2).args.at(-2));
+        await commands.get("apiTester.detect")(); // rediscover after restart
         fake.window.showInputBox = async () => "8080";
         fake.window.showQuickPick = async paths => paths;
         await commands.get("apiTester.local")();

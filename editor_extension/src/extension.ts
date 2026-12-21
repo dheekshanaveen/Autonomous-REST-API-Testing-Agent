@@ -56,7 +56,13 @@ export function activate(context: vscode.ExtensionContext) {
     }
 
     type Job = { root: string; args: string[]; python: string };
-    let last: Job | undefined;
+    // Save only invocation details. Each execution gets a new output directory.
+    // Detection and inspection must not replace the last test.
+    const remembered = context.workspaceState.get<Job>("apiTester.lastTest");
+    let last: Job | undefined = remembered &&
+        typeof remembered.root === "string" && typeof remembered.python === "string" &&
+        Array.isArray(remembered.args) && remembered.args.every(a => typeof a === "string") &&
+        ["scan", "local", "replay"].includes(remembered.args[0]) ? remembered : undefined;
     let detected: { root: string; paths: string[]; ports: string[]; python: string } | undefined;
 
     async function run(kind: "detect" | "scan" | "inspect" | "replay" | "local" | "again") {
@@ -67,7 +73,7 @@ export function activate(context: vscode.ExtensionContext) {
         }
         if (kind === "again") {
             if (last) await execute(last);
-            else void vscode.window.showInformationMessage("Detect a project or run a scan first.");
+            else void vscode.window.showInformationMessage("Run a local API check, scan or saved-plan replay first.");
             return;
         }
         if (kind === "local") {
@@ -145,7 +151,10 @@ export function activate(context: vscode.ExtensionContext) {
         const reportDir = path.join(context.globalStorageUri.fsPath, "reports", randomUUID());
         if (kind !== "detect" && kind !== "inspect") args.push("--output", reportDir, "--progress");
         if (kind === "detect") detected = undefined;
-        last = job;
+        if (["scan", "local", "replay"].includes(kind)) {
+            last = { root, python, args: [...job.args] };
+            await context.workspaceState.update("apiTester.lastTest", last);
+        }
         output.show(true);
         output.appendLine("\n" + new Date().toLocaleTimeString() + " | " + kind + " | " + root);
         sidebar.refresh("Running " + kind);

@@ -399,3 +399,11 @@ and editor tests. See docs/STATUS.md for verification.
 The editor display name is T/T++. The Marketplace image uses the selected TraceTick symbol, and the activity bar uses a monochrome checkmark so VS Code can adapt it to themes. The existing extension identifier, configuration keys and Python engine stay unchanged to preserve compatibility. Version 0.4.1 packages these presentation changes. The publisher remains local-api-tools until an owned Marketplace publisher is confirmed. A public release requires publisher access.
 
 Verification is recorded in docs/STATUS.md.
+
+## 032 - Keep the last test available for another run
+
+**Decision** Save the last scan, local API check or explicit saved-plan replay in VS Code workspace state. Folder detection and OpenAPI inspection no longer replace it. Run again starts the Python engine with those invocation details and a new UUID report directory, including after the extension restarts.
+
+**Reason and consequences** A student can inspect a folder between demonstrations without losing the last test. Saving paths and arguments in workspace state keeps the command usable after a restart. Scan regenerates its plan from the current settings and specification. Replay deliberately uses its selected saved plan. Both execute requests again. The service must still be running and stateful tests still need suitable data and reset configuration.
+
+**Verification** Node editor tests cover twelve sequential executions, distinct report paths, detection between tests and restored state after activation. See docs/STATUS.md for current results.

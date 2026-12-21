@@ -13,9 +13,11 @@
 
 - VS Code extension 0.4.1 displays T/T++ with the selected logo and a matching activity-bar icon. The Marketplace publisher is not yet configured.
 
+- Repeat runs retain the last scan, local check or explicit replay across extension restarts. Detection and inspection leave the last test unchanged.
+
 ## Verification
 
-Extension 0.4.1 passed three Node editor tests and packaged successfully with npm run package. The package includes both icons. See decision.md for the underlying scope. Local sample APIs are authored fixtures. Independent real-world evaluation and actual VS Code UI installation remain outstanding.
+Repeat-run changes passed three Node editor tests including twelve consecutive reruns and simulated extension restart. Extension 0.4.1 passed three Node editor tests and packaged successfully with npm run package. The package includes both icons. See decision.md for the underlying scope. Local sample APIs are authored fixtures. Independent real-world evaluation and actual VS Code UI installation remain outstanding.
 
 ## Limits
 
