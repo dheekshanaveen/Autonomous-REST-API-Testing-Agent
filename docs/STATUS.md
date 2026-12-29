@@ -9,6 +9,13 @@
   symlinks, collisions, bad archives, size limits, repeated imports and mocked GitHub redirects.
 - Real GitHub downloading, the editor picker and guided scan setup are not yet verified in this increment.
 
+## Phase 15 - editor intake increment
+
+- Detect project now offers folder, ZIP or public GitHub input. Imported project copies are stored
+  in extension storage and subsequent local checks use the extracted folder. Re-import to see changes.
+- Three Node editor tests passed, including source selection and imported-root routing with a mock UI.
+  Real editor interaction and a real GitHub download remain unverified. Guided settings are next.
+
 ## Implemented locally
 
 - Python CLI, OpenAPI 3.0/3.1 JSON/YAML inspection and validated target settings.

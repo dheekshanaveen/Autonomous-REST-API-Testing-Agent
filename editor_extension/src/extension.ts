@@ -104,12 +104,33 @@ export function activate(context: vscode.ExtensionContext) {
         }
         const folders = vscode.workspace.workspaceFolders;
         let root: string | undefined;
+        let imported = false;
         if (kind === "detect") {
-            const picked = await vscode.window.showOpenDialog({
-                title: "Choose a project folder", canSelectFiles: false, canSelectFolders: true,
-                canSelectMany: false, defaultUri: folders?.[0]?.uri, openLabel: "Detect project"
-            });
-            root = picked?.[0]?.fsPath;
+            const choice = await vscode.window.showQuickPick([
+                { label: "Project folder", description: "Inspect files already on this computer" },
+                { label: "ZIP file", description: "Inspect a safe local copy of an archive" },
+                { label: "GitHub repository", description: "Import a public repository's default branch" }
+            ], { title: "Choose a project source", placeHolder: "Select a folder, ZIP or GitHub link" });
+            if (!choice) return;
+            if (choice.label === "Project folder") {
+                const picked = await vscode.window.showOpenDialog({
+                    title: "Choose a project folder", canSelectFiles: false, canSelectFolders: true,
+                    canSelectMany: false, defaultUri: folders?.[0]?.uri, openLabel: "Detect project"
+                });
+                root = picked?.[0]?.fsPath;
+            } else if (choice.label === "ZIP file") {
+                root = (await chooseFile("Choose a project ZIP file", ["zip"]))?.fsPath;
+                imported = true;
+            } else {
+                root = await vscode.window.showInputBox({
+                    title: "Public GitHub repository",
+                    prompt: "Paste the repository link, for example https://github.com/owner/project",
+                    validateInput: value => /^https:\/\/github\.com\/[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+\/?$/i.test(value.trim())
+                        ? undefined : "Enter an HTTPS GitHub repository root link."
+                });
+                root = root?.trim();
+                imported = true;
+            }
             if (!root) return;
         } else {
             root = detected?.root ?? (folders && folders.length > 1
@@ -125,6 +146,7 @@ export function activate(context: vscode.ExtensionContext) {
         const args: string[] = [kind];
         if (kind === "detect") {
             args.push(root);
+            if (imported) args.push("--projects-dir", path.join(context.globalStorageUri.fsPath, "projects"));
         } else {
             const config = await chooseFile(kind === "inspect" ? "Select OpenAPI description" : "Select reviewed scan settings",
                 ["yaml", "yml", "json"]);
@@ -184,8 +206,11 @@ export function activate(context: vscode.ExtensionContext) {
                 if (kind === "detect" && code === 0) {
                     const data = JSON.parse(pending);
                     if (!Array.isArray(data.local_get_paths)) throw Error("Update the tester engine to 0.4.0.");
-                    detected = {root, python, paths: data.local_get_paths, ports: data.port_hints};
+                    const projectRoot = typeof data.project_root === "string" ? data.project_root : root;
+                    detected = {root: projectRoot, python, paths: data.local_get_paths, ports: data.port_hints};
                     const facts = [data.summary, data.files_read + " files read",
+                        data.source_kind === "zip" || data.source_kind === "github"
+                            ? "Imported copy: " + projectRoot + ". Skipped dependency or environment entries: " + data.import_skipped : "",
                         ...["languages", "frameworks", "libraries", "services", "entry_points", "port_hints",
                             "start_hints", "access_hints", "openapi", "settings"].filter(key => data[key].length)
                             .map(key => key.replace(/_/g, " ") + ": " + data[key].join(", ")),

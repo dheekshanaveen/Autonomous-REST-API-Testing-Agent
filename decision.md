@@ -438,3 +438,21 @@ Detection remains best-effort and performs no HTTP API test. Limits may reject v
 `tests/test_import_project.py`, this record, `docs/BUILD_PLAN.md` and `docs/STATUS.md`.
 Focused local tests passed, including ZIP traversal, Windows paths, symlinks, duplicates, damaged or
 oversized archives, repeat imports and mocked GitHub redirects. Real GitHub access remains to verify.
+
+## 035 - Select project source in the extension
+
+**Decision and reason** Extend Detect project with a folder, ZIP or GitHub choice. Imported copies
+live under extension storage and detection results carry their actual folder into local checks and
+scans. The existing folder path remains unchanged. Display skipped archive entries and the copy path.
+Never open, install or start the imported project automatically. Preserve the last test and create
+a new copy on a new import. The existing trust and one-process checks apply.
+
+**Alternatives and limitations** Separate sidebar commands would duplicate the same workflow.
+GitHub accepts only public repository roots and ZIP imports use the engine limits. A copied import is
+not automatically refreshed from the source; detect again to import changes. A scan still needs a
+running target and reviewed settings. Copies remain in extension storage until removed by the user.
+
+**Files and verification** `editor_extension/src/extension.ts`,
+`editor_extension/test/extension.test.cjs`, this record and `docs/STATUS.md`.
+All three editor tests passed, including folder, ZIP, GitHub and extracted-root routing with a mock
+VS Code API. Real VS Code UI and a real GitHub download still need verification.

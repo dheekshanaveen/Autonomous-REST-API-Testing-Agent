@@ -25,6 +25,7 @@ test("registers commands, respects trust and opens the scan report", async () =>
             showWarningMessage: async () => {},
             showErrorMessage: async () => {},
             showOpenDialog: async () => [{ fsPath: "settings.yaml" }],
+            showQuickPick: async options => options[0],
             showInformationMessage: async () => "Open Report",
             withProgress: async (_options, run) => run({}, {
                 isCancellationRequested: false, onCancellationRequested: () => ({ dispose() {} })
@@ -39,7 +40,9 @@ test("registers commands, respects trust and opens the scan report", async () =>
         if (args[0] === "detect") output(JSON.stringify({
             name: "demo", summary: "Example", routes: [], file_checks: {}, parse_issues: [],
             local_get_paths: ["/health"], port_hints: [], warnings: [], languages: [], frameworks: [],
-            libraries: [], services: [], entry_points: [], start_hints: [], access_hints: [], openapi: [], settings: []
+            libraries: [], services: [], entry_points: [], start_hints: [], access_hints: [], openapi: [], settings: [],
+            project_root: args.includes("--projects-dir") ? "copied project" : args[1],
+            source_kind: args.includes("--projects-dir") ? "zip" : "folder", import_skipped: 0
         }));
         calls.push({ python, args, cwd });
         return { child: { kill() {} }, finished: Promise.resolve(0) };
@@ -91,6 +94,22 @@ test("registers commands, respects trust and opens the scan report", async () =>
         fake.window.showQuickPick = async paths => paths;
         await commands.get("apiTester.local")();
         assert.deepEqual(calls.at(-1).args.slice(0,6), ["local", "different project", "--port", "8080", "--allow-get", "/health"]);
+        fake.window.showQuickPick = async () => ({ label: "ZIP file" });
+        fake.window.showOpenDialog = async options => {
+            assert.deepEqual(options.filters, { "Supported files": ["zip"] });
+            return [{ fsPath: "my project.zip" }];
+        };
+        await commands.get("apiTester.detect")();
+        assert.deepEqual(calls.at(-1).args.slice(0, 2), ["detect", "my project.zip"]);
+        assert.ok(calls.at(-1).args.includes("--projects-dir"));
+        fake.window.showQuickPick = async paths => paths;
+        await commands.get("apiTester.local")();
+        assert.equal(calls.at(-1).args[1], "copied project", "local checks use the extracted project");
+        fake.window.showQuickPick = async () => ({ label: "GitHub repository" });
+        fake.window.showInputBox = async () => "https://github.com/example/project";
+        await commands.get("apiTester.detect")();
+        assert.deepEqual(calls.at(-1).args.slice(0, 2), ["detect", "https://github.com/example/project"]);
+        assert.ok(calls.at(-1).args.includes("--projects-dir"));
         await commands.get("apiTester.report")();
         assert.ok(opened.at(-1).endsWith("report.html"));
     } finally {
