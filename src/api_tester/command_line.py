@@ -17,6 +17,7 @@ from api_tester.scan_api import run_plan
 from api_tester.data_types import Scenario, Step, TestPlan
 from api_tester.write_reports import write_setup_report, write_overview
 from api_tester.detect_project import detect_project
+from api_tester.import_project import prepare_project
 
 
 def main() -> int:
@@ -27,8 +28,10 @@ def main() -> int:
     )
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command")
-    detect = commands.add_parser("detect", help="Summarize a local project without running it")
-    detect.add_argument("folder", nargs="?", default=".")
+    detect = commands.add_parser("detect", help="Inspect a folder, ZIP or public GitHub repository without running its code")
+    detect.add_argument("folder", nargs="?", default=".", help="Project folder, ZIP file or GitHub repository root URL")
+    detect.add_argument("--projects-dir", default=str(Path.home() / ".api-tester" / "projects"),
+                        help="Storage for imported ZIP and GitHub project copies")
     detect.add_argument("--output", help="Write project.html and project.json here")
     local = commands.add_parser("local", help="Check selected GET routes on your running loopback server")
     local.add_argument("folder")
@@ -59,14 +62,18 @@ def main() -> int:
     args = parser.parse_args()
     if args.command == "detect":
         try:
-            project = detect_project(args.folder)
+            prepared = prepare_project(args.folder, Path(args.projects_dir))
+            project = detect_project(prepared["root"])
+            project["project_root"] = prepared["root"]
+            project["source_kind"] = prepared["kind"]
+            project["import_skipped"] = prepared["skipped"]
             if args.output:
                 print(project["summary"])
                 print(f"Project overview: {write_overview(args.output, project).resolve()}")
             else:
                 print(json.dumps(project, indent=2))
             return 0
-        except (OSError, ValueError) as exc:
+        except (OSError, ValueError, httpx.HTTPError) as exc:
             print(f"Cannot detect project: {exc}", file=sys.stderr)
             return 2
     if args.command == "local":

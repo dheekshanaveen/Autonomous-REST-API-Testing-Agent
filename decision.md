@@ -415,3 +415,26 @@ Verification is recorded in docs/STATUS.md.
 **Reason and scope** Checking process invocations alone cannot show that real requests occurred or that a report reflects changed behavior. This test covers the Python scan path. The Node tests separately cover editor repetition and persistence. It does not guarantee unlimited runs or reset real applications.
 
 **Files and verification** tests/test_repeat_runs.py, editor_extension/README.md, extension package metadata and docs/STATUS.md. The live test passed with eight independent scans. Release 0.4.2 packages the repeat-run changes.
+
+## 034 - Prepare project folders, ZIP files and public GitHub archives
+
+**Decision and reason** Add a shared Python importer used by `detect`: existing folders are read in
+place; ZIP and public GitHub repository-root URLs are unpacked as fresh, isolated copies in a chosen
+storage directory. Never import or run project code. Return the prepared root so the same detection,
+local checks and later scans can use it. GitHub downloads use bounded HTTP and only GitHub API and
+codeload redirects. Only public default-branch repository root links are supported in this increment.
+
+**Archive handling** Validate raw paths including Windows separators, path depth, duplicates,
+special files and encryption; cap compressed and expanded sizes and counts; stream extraction; skip
+common dependency folders, Git metadata and .env files; clean up failed copies. Successfully imported
+copies remain on disk so checks and re-runs can use them. The original ZIP/folder is unchanged.
+
+**Alternatives and consequences** Running a project or installing its dependencies would execute
+unreviewed code. Git cloning can inherit local configuration and requires Git; bounded public archive
+downloads avoid it but do not support private repositories, non-default branches or Git submodules.
+Detection remains best-effort and performs no HTTP API test. Limits may reject very large archives.
+
+**Files and verification** `src/api_tester/import_project.py`, `command_line.py`,
+`tests/test_import_project.py`, this record, `docs/BUILD_PLAN.md` and `docs/STATUS.md`.
+Focused local tests passed, including ZIP traversal, Windows paths, symlinks, duplicates, damaged or
+oversized archives, repeat imports and mocked GitHub redirects. Real GitHub access remains to verify.

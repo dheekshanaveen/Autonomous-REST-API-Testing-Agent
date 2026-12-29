@@ -225,6 +225,16 @@ Choose local folders, show results in Output, check supported file formats offli
 explicitly selected local GET checks without a spec. Verify repeated runs while notifications
 are unanswered, separate reports, changed inputs and non-API folders.
 
+### Phase 15 - project intake and guided setup
+
+Accept local folders, ZIP files and public GitHub repository root links. Inspect source without
+executing it; copy ZIP/GitHub contents into separate managed folders and validate archive paths,
+entry types and resource limits. Display detected routes, descriptions and setup gaps. Guide users
+to review a running target and available OpenAPI document before any scoped requests. Do not claim
+that project detection or a successful HTTP connection is a full scan. Exercise repeated imports,
+malicious or damaged ZIPs, GitHub failures, extension cancellation and a local scan. Record each
+verified increment and any environment limitations.
+
 ## Learning prompt
 
 ```text

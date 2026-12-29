@@ -1,5 +1,14 @@
 # Development status
 
+## Phase 15 - intake engine increment
+
+- `detect` accepts a folder, ZIP or public GitHub repository-root URL. Imported archives use separate
+  managed local copies; detection never executes project code. GitHub support covers public repositories
+  on their default branch. Dynamic routes and API test configuration still need review.
+- Verified: 23 focused detection/import tests passed, including archive traversal, Windows separators,
+  symlinks, collisions, bad archives, size limits, repeated imports and mocked GitHub redirects.
+- Real GitHub downloading, the editor picker and guided scan setup are not yet verified in this increment.
+
 ## Implemented locally
 
 - Python CLI, OpenAPI 3.0/3.1 JSON/YAML inspection and validated target settings.
