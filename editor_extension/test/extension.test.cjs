@@ -40,7 +40,7 @@ test("registers commands, respects trust and opens the scan report", async () =>
         if (args[0] === "detect") output(JSON.stringify({
             name: "demo", summary: "Example", routes: [], file_checks: {}, parse_issues: [],
             local_get_paths: ["/health"], port_hints: [], warnings: [], languages: [], frameworks: [],
-            libraries: [], services: [], entry_points: [], start_hints: [], access_hints: [], openapi: [], settings: [],
+            libraries: [], services: [], entry_points: [], start_hints: [], access_hints: [], openapi: ["api.yaml"], settings: [],
             project_root: args.includes("--projects-dir") ? "copied project" : args[1],
             source_kind: args.includes("--projects-dir") ? "zip" : "folder", import_skipped: 0
         }));
@@ -55,7 +55,7 @@ test("registers commands, respects trust and opens the scan report", async () =>
         require("../out/extension.js").activate({
             globalStorageUri: { fsPath: process.cwd() }, extensionPath: process.cwd(), subscriptions: [], workspaceState: { get: key => state.get(key), update: async (key, value) => { state.set(key, value); } }
         });
-        assert.equal(commands.size, 8);
+        assert.equal(commands.size, 9);
         await commands.get("apiTester.scan")();
         await commands.get("apiTester.detect")();
         assert.equal(calls.length, 0);
@@ -110,6 +110,18 @@ test("registers commands, respects trust and opens the scan report", async () =>
         await commands.get("apiTester.detect")();
         assert.deepEqual(calls.at(-1).args.slice(0, 2), ["detect", "https://github.com/example/project"]);
         assert.ok(calls.at(-1).args.includes("--projects-dir"));
+        fake.window.showInputBox = async () => "http://127.0.0.1:8000";
+        fake.window.showQuickPick = async options => typeof options[0] === "object" ? options[0] : options;
+        fake.window.showWarningMessage = async () => undefined;
+        const beforeCancelledSetup = calls.length;
+        await commands.get("apiTester.setup")();
+        assert.equal(calls.length, beforeCancelledSetup, "cancelling authorization creates no settings");
+        fake.window.showWarningMessage = async () => "Authorize and create settings";
+        await commands.get("apiTester.setup")();
+        assert.equal(calls.at(-1).args[0], "prepare-settings");
+        assert.ok(calls.at(-1).args.includes("--confirm-authorized"));
+        assert.ok(calls.at(-1).args.includes("/health"));
+        assert.ok(calls.at(-1).args.includes("copied project" + require("node:path").sep + "api.yaml"));
         await commands.get("apiTester.report")();
         assert.ok(opened.at(-1).endsWith("report.html"));
     } finally {

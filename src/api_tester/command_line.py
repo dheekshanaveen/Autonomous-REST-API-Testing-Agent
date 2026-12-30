@@ -39,6 +39,13 @@ def main() -> int:
     local.add_argument("--allow-get", action="append", required=True, metavar="PATH")
     local.add_argument("--output", default="reports/local")
     local.add_argument("--progress", action="store_true")
+    setup = commands.add_parser("prepare-settings", help="Create scoped GET scan settings from OpenAPI")
+    setup.add_argument("--spec", required=True, help="Local OpenAPI file or same-origin URL")
+    setup.add_argument("--base-url", required=True, help="Authorized running API origin")
+    setup.add_argument("--allow-get", action="append", required=True, metavar="PATH")
+    setup.add_argument("--output", required=True, help="New settings file; existing files are never overwritten")
+    setup.add_argument("--confirm-authorized", action="store_true", required=True,
+                       help="Confirm you are authorized to test the target and selected path prefixes")
     inspect = commands.add_parser("inspect", help="List operations in an OpenAPI description")
     inspect.add_argument("spec", help="Local OpenAPI file or allowed URL")
     inspect.add_argument("--base-url", help="Allowed origin for a specification URL")
@@ -60,6 +67,14 @@ def main() -> int:
     dashboard.add_argument("--port", type=int, default=8765)
     dashboard.add_argument("--open", action="store_true", help="Open the dashboard in your browser")
     args = parser.parse_args()
+    if args.command == "prepare-settings":
+        try:
+            from api_tester.prepare_scan import prepare_scan
+            print(json.dumps(prepare_scan(args.spec, args.base_url, args.allow_get, args.output), indent=2))
+            return 0
+        except (OSError, ValueError, httpx.HTTPError, yaml.YAMLError) as exc:
+            print(f"Cannot prepare settings: {exc}", file=sys.stderr)
+            return 2
     if args.command == "detect":
         try:
             prepared = prepare_project(args.folder, Path(args.projects_dir))

@@ -20,6 +20,7 @@ class TesterSidebar implements vscode.TreeDataProvider<vscode.TreeItem> {
         status.iconPath = new vscode.ThemeIcon("info");
         const actions: [string, string, string][] = [
             ["Detect project", "apiTester.detect", "folder-opened"],
+            ["Set up a scan", "apiTester.setup", "settings-gear"],
             ["Check local API", "apiTester.local", "plug"],
             ["Run again", "apiTester.again", "refresh"],
             ["Run scan with settings", "apiTester.scan", "play"],
@@ -63,9 +64,9 @@ export function activate(context: vscode.ExtensionContext) {
         typeof remembered.root === "string" && typeof remembered.python === "string" &&
         Array.isArray(remembered.args) && remembered.args.every(a => typeof a === "string") &&
         ["scan", "local", "replay"].includes(remembered.args[0]) ? remembered : undefined;
-    let detected: { root: string; paths: string[]; ports: string[]; python: string } | undefined;
+    let detected: { root: string; paths: string[]; ports: string[]; specs: string[]; python: string } | undefined;
 
-    async function run(kind: "detect" | "scan" | "inspect" | "replay" | "local" | "again") {
+    async function run(kind: "detect" | "scan" | "inspect" | "replay" | "local" | "again" | "setup") {
         if (!vscode.workspace.isTrusted || active) {
             void vscode.window.showWarningMessage(active ? "A check is running. Cancel it or wait for completion."
                 : "Trust the tester workspace before running checks.");
@@ -74,6 +75,70 @@ export function activate(context: vscode.ExtensionContext) {
         if (kind === "again") {
             if (last) await execute(last);
             else void vscode.window.showInformationMessage("Run a local API check, scan or saved-plan replay first.");
+            return;
+        }
+        if (kind === "setup") {
+            const project = detected;
+            if (!project) {
+                void vscode.window.showInformationMessage("Detect a project first. Then start its API server before scanning.");
+                return;
+            }
+            const baseUrl = await vscode.window.showInputBox({
+                title: "Address of the running API server",
+                prompt: "For example http://127.0.0.1:8000. The server must already be running.",
+                validateInput: value => {
+                    try {
+                        const url = new URL(value.trim());
+                        return ["http:", "https:"].includes(url.protocol) && !url.username && !url.password &&
+                            url.pathname === "/" && !url.search && !url.hash
+                            ? undefined : "Enter an HTTP(S) server address without a path or credentials.";
+                    } catch { return "Enter an HTTP(S) server address, such as http://127.0.0.1:8000."; }
+                }
+            });
+            if (!baseUrl) return;
+            const specOptions = [
+                ...project.specs.map(name => ({label: name, description: "Detected in the project", value: path.join(project.root, name)})),
+                {label: "Choose an OpenAPI file", description: "Browse for JSON or YAML", value: "__file__"},
+                {label: "Enter an OpenAPI URL", description: "Must be on the same server", value: "__url__"}
+            ];
+            const specChoice = await vscode.window.showQuickPick(specOptions, {title: "Choose the API description"});
+            if (!specChoice) return;
+            let spec = specChoice.value;
+            if (spec === "__file__") spec = (await chooseFile("Choose an OpenAPI description", ["yaml", "yml", "json"]))?.fsPath ?? "";
+            if (spec === "__url__") spec = await vscode.window.showInputBox({
+                title: "OpenAPI URL on the selected server", prompt: "For example http://127.0.0.1:8000/openapi.json"
+            }) ?? "";
+            if (!spec) return;
+            let choices: string[] | undefined;
+            const available = project.paths.filter(p => p !== "/");
+            if (available.length) {
+                choices = await vscode.window.showQuickPick(available, {
+                    canPickMany: true, title: "Choose GET route prefixes to test",
+                    placeHolder: "Select up to 20. Each prefix also permits its child paths."
+                });
+            } else {
+                const manual = await vscode.window.showInputBox({
+                    title: "GET paths from your API description",
+                    prompt: "Enter fixed paths separated by commas, for example /health, /items. / alone is not supported here."
+                });
+                if (manual) choices = manual.split(",").map(p => p.trim()).filter(Boolean);
+            }
+            if (!choices?.length) return;
+            if (choices.length > 20) {
+                void vscode.window.showWarningMessage("Select no more than 20 route prefixes.");
+                return;
+            }
+            const approved = await vscode.window.showWarningMessage(
+                "Confirm you are authorized to test " + baseUrl.trim(),
+                {modal: true, detail: "GET requests may be sent to " + choices.join(", ") +
+                    " and their child paths. Start the server yourself and use test data."},
+                "Authorize and create settings"
+            );
+            if (approved !== "Authorize and create settings") return;
+            const settingsFile = path.join(context.globalStorageUri.fsPath, "settings", randomUUID() + ".yaml");
+            await execute({root: project.root, python: project.python,
+                args: ["prepare-settings", "--spec", spec, "--base-url", baseUrl.trim(),
+                    ...choices.flatMap(p => ["--allow-get", p]), "--output", settingsFile, "--confirm-authorized"]});
             return;
         }
         if (kind === "local") {
@@ -171,7 +236,7 @@ export function activate(context: vscode.ExtensionContext) {
         const args = [...job.args];
         const kind = args[0];
         const reportDir = path.join(context.globalStorageUri.fsPath, "reports", randomUUID());
-        if (kind !== "detect" && kind !== "inspect") args.push("--output", reportDir, "--progress");
+        if (["scan", "local", "replay"].includes(kind)) args.push("--output", reportDir, "--progress");
         if (kind === "detect") detected = undefined;
         if (["scan", "local", "replay"].includes(kind)) {
             last = { root, python, args: [...job.args] };
@@ -207,7 +272,8 @@ export function activate(context: vscode.ExtensionContext) {
                     const data = JSON.parse(pending);
                     if (!Array.isArray(data.local_get_paths)) throw Error("Update the tester engine to 0.4.0.");
                     const projectRoot = typeof data.project_root === "string" ? data.project_root : root;
-                    detected = {root: projectRoot, python, paths: data.local_get_paths, ports: data.port_hints};
+                    detected = {root: projectRoot, python, paths: data.local_get_paths, ports: data.port_hints,
+                        specs: Array.isArray(data.openapi) ? data.openapi : []};
                     const facts = [data.summary, data.files_read + " files read",
                         data.source_kind === "zip" || data.source_kind === "github"
                             ? "Imported copy: " + projectRoot + ". Skipped dependency or environment entries: " + data.import_skipped : "",
@@ -221,7 +287,7 @@ export function activate(context: vscode.ExtensionContext) {
                         ...data.routes.map((r: {method:string; path:string; file:string; inputs:string[]}) =>
                             r.method + " " + r.path + "   " + r.file + "   " + r.inputs.join(", ")),
                         ...data.warnings, detected.paths.length
-                            ? "Start your server, then choose Check local API to test selected GET routes."
+                            ? "Start your server, then choose Set up a scan or Check local API."
                             : "No literal GET routes detected. No HTTP tests ran."];
                     output.appendLine(facts.join("\n"));
                     sidebar.refresh(data.name + " | " + data.routes.length + " routes");
@@ -229,7 +295,17 @@ export function activate(context: vscode.ExtensionContext) {
                 }
                 if (kind === "detect") output.appendLine(pending);
                 output.appendLine("Process exited with code " + code);
-                if (kind !== "detect" && kind !== "inspect") {
+                if (kind === "prepare-settings" && code === 0) {
+                    const settingsFile = args[args.indexOf("--output") + 1];
+                    sidebar.refresh("Settings ready");
+                    void vscode.window.showInformationMessage("GET scan settings created. Review the output or run the scan.",
+                        "Run scan", "Open settings").then(choice => {
+                        if (choice === "Run scan") void execute({root, python,
+                            args: ["scan", "--config", settingsFile, "--project", root]});
+                        if (choice === "Open settings") void vscode.workspace.openTextDocument(settingsFile)
+                            .then(doc => vscode.window.showTextDocument(doc));
+                    });
+                } else if (["scan", "local", "replay"].includes(kind)) {
                     const report = vscode.Uri.file(path.join(reportDir, "report.html"));
                     await vscode.workspace.fs.stat(report);
                     lastReport = report;
@@ -256,6 +332,7 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand("apiTester.local", () => run("local")),
         vscode.commands.registerCommand("apiTester.again", () => run("again")),
         vscode.commands.registerCommand("apiTester.detect", () => run("detect")),
+        vscode.commands.registerCommand("apiTester.setup", () => run("setup")),
         vscode.commands.registerCommand("apiTester.scan", () => run("scan")),
         vscode.commands.registerCommand("apiTester.inspect", () => run("inspect")),
         vscode.commands.registerCommand("apiTester.replay", () => run("replay")),

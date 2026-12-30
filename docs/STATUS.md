@@ -1,5 +1,23 @@
 # Development status
 
+## Phase 15 - guided project setup, version 0.5.0
+
+- The VS Code sidebar supports Detect project (folder, ZIP or public GitHub root), Set up a scan,
+  Check local API and repeat runs. ZIP and GitHub imports use validated, separate local copies and
+  never execute the project. The original input is unchanged.
+- Guided setup creates GET-only settings after the user selects a running server, OpenAPI description,
+  GET route prefixes and confirms authorization. Prefixes include child paths. The description must
+  document the selected paths; credentials, dynamic paths, writes and resets require custom settings.
+  Without a description the existing local check tests availability only.
+- The full Python suite passed 75 tests; 26 focused import/setup tests passed after an additional ZIP
+  skip refinement. Three editor tests passed. A ZIP-to-settings-to-live-scan test ran twice. The 0.5.0
+  wheel is installed in the project environment; an isolated CLI detected a local ZIP; the VSIX was
+  packaged and installed into an isolated VS Code extension directory.
+- Public GitHub downloading uses a bounded GitHub archive and has mock coverage. A real download
+  failed DNS resolution under the current network restriction. Private repos, specific branches,
+  submodules and automatic server/dependency startup are not supported. The normal VS Code user
+  installation and a live editor UI walkthrough have not yet been verified.
+
 ## Phase 15 - intake engine increment
 
 - `detect` accepts a folder, ZIP or public GitHub repository-root URL. Imported archives use separate

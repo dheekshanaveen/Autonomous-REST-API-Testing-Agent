@@ -150,6 +150,10 @@ def build_plan(description: ApiDescription, settings: Settings) -> TestPlan:
         if operation.method not in settings.methods:
             skipped.append(f"{label}: method outside configured scope.")
             continue
+        if not any(prefix == "/" or operation.path == prefix.rstrip("/") or
+                   operation.path.startswith(prefix.rstrip("/") + "/") for prefix in settings.allowed_paths):
+            skipped.append(f"{label}: path outside configured scope.")
+            continue
         if re.search(r"\{[^}]+\}", operation.path):
             skipped.append(f"{label}: needs a path value or a stateful scenario.")
             continue

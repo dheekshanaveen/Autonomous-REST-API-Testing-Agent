@@ -456,3 +456,34 @@ running target and reviewed settings. Copies remain in extension storage until r
 `editor_extension/test/extension.test.cjs`, this record and `docs/STATUS.md`.
 All three editor tests passed, including folder, ZIP, GitHub and extracted-root routing with a mock
 VS Code API. Real VS Code UI and a real GitHub download still need verification.
+
+## 036 - Guide a reviewed GET scan from a detected project
+
+**Decision and reason** Add Set up a scan to the editor and a shared `prepare-settings` CLI action.
+After detection, the user identifies the running API origin, chooses a local OpenAPI file or same-origin
+URL and selects up to 20 fixed GET path prefixes. The editor asks for explicit authorization before
+creating settings; it can then run a scan or open the settings. No identities, state reset or write
+methods are inferred. The engine verifies selected GET paths against the description and never
+overwrites an existing settings file. Planner now reports operations outside configured paths as skipped
+instead of attempting them. Version the engine and extension 0.5.0.
+
+**Alternatives and limits** An automatic scan based only on guessed routes would invent expected
+behavior and could contact an unintended server. A blank unauthorized YAML file would require users to
+write all configuration manually. The generated GET settings remain scoped to prefixes (including child
+paths), and the description, target, credentials and business rules still require user review. Root
+`/`, dynamic paths, write methods and authenticated tests need custom settings. Without OpenAPI, the
+existing local availability check remains available. A GitHub/ZIP copy is static and re-importing is
+needed to see changes; the target application is never automatically started.
+
+**ZIP usability refinement** Apply expanded-size limits to entries that will actually be extracted,
+after validating every entry name and type. Large skipped virtual environments do not block useful
+source files. Archives remain subject to download and entry-count limits.
+
+**Files and verification** `prepare_scan.py`, `command_line.py`, `plan_tests.py`, extension source and
+metadata, `tests/test_prepare_scan.py`, import and editor tests, READMEs, version files and this record.
+The full suite passed 75 tests; after the additional ZIP skip refinement 26 focused tests passed.
+Three editor tests passed, and the ZIP-to-configuration-to-live-local-scan test ran twice. A 0.5.0
+wheel was installed into the project environment, the isolated CLI inspected a real local ZIP, and the
+VSIX was built and installed into an isolated VS Code extension directory. A real GitHub download
+failed DNS resolution in the restricted environment; mocked redirect and archive tests passed.
+Live VS Code UI interaction and the user's normal extension installation remain to be verified.

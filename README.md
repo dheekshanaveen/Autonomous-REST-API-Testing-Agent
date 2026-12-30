@@ -15,8 +15,11 @@ python -m pytest
 
 ## Detect a project before testing
 
-From a trusted VS Code workspace choose **API Testing by Dheeksha -> Detect project**.
-Select any local source folder. Read the summary in Output. The extension does not execute cloned code.
+From a trusted VS Code workspace open **T/T++ -> Detect project**. Choose a local folder, a ZIP
+file or a public GitHub repository root URL. GitHub imports use the default branch. ZIP and GitHub
+imports are copied into extension storage; choose Detect project again to import later changes. The
+Output panel shows the copy location, detected clues and skipped archive entries. The extension does
+not execute or install the selected project.
 It checks Python parsing, basic notebook structure and package metadata where supported.
 These file checks do not measure model quality or run the project's own tests.
 
@@ -28,6 +31,14 @@ No redirects, credentials or request bodies are used. Response bodies are omitte
 The extension saves fresh scan reports in VS Code extension storage and offers **Open report**.
 Use the installed engine in a virtual environment and set apiTester.pythonPath to its absolute Python path.
 
+For a contract scan, start the target API yourself and choose **Set up a scan**. Provide its server
+origin, select an OpenAPI file or same-origin URL and choose detected fixed GET paths. If no GET path
+was detected, enter one from the API description. After you explicitly confirm authorization, the
+tool creates settings and offers to run the scan or open those settings. The generated settings allow
+GET only; each chosen path is a prefix and also permits child paths. The description must document
+those GET paths. Authentication, POST and other methods, ownership rules and reset require separately
+reviewed settings. If there is no API description, use Check local API for availability only.
+
 From the tester directory, try the same workflow on the sample:
 
 ```powershell
@@ -36,6 +47,9 @@ Invoke-Item reports/overview/project.html
 ```
 
 Use any local folder in place of fixtures. Omit --output for JSON on stdout.
+For a ZIP or a public repository, use `python -m api_tester detect path/to/project.zip` or
+`python -m api_tester detect https://github.com/owner/repository`. Use `--projects-dir` to choose
+where fresh archive copies are stored. Imported projects are not started automatically.
 With the sample server running on port 8766, try
 `python -m api_tester local fixtures --port 8766 --allow-get /catalog --progress`.
 Add `--project fixtures` to scan or replay to include an overview in report.html and report.json.
@@ -50,6 +64,12 @@ and runtime configuration may be missing. Multiple declarations can describe the
 It skips hidden paths, links, common generated folders, tests and nested fixtures/examples.
 Limits include 10,000 entries, about 20 MB total, 512 KB per file and 500 route declarations.
 Review reports before sharing because local filenames, route names and project metadata can be private.
+ZIPs are checked for unsafe paths, links, encrypted entries and size limits. The importer skips Git
+metadata, common environment/dependency folders and .env files. It accepts archives up to 80 MiB,
+10,000 entries, 25 MiB per extracted entry and 200 MiB expanded; malformed or larger archives are rejected.
+Public GitHub root URLs use an archive of the default branch, without submodules. Private repositories,
+branch-specific links and authenticated GitHub downloads are not supported. Imported copies remain
+on disk and can be removed when no saved test needs them.
 
 ## Try the local sample
 

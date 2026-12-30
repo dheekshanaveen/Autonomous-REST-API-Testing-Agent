@@ -97,6 +97,15 @@ def test_zip_limits_empty_damaged_and_folder(tmp_path, monkeypatch):
     assert not list(storage.iterdir())
 
 
+def test_large_skipped_dependency_does_not_block_source(tmp_path, monkeypatch):
+    import api_tester.import_project as importer
+    monkeypatch.setattr(importer, "MAX_ENTRY", 15)
+    archive = make_zip(tmp_path / "project.zip", [("app.py", "pass"), (".venv/large.bin", "a" * 100)])
+    prepared = prepare_project(str(archive), tmp_path / "copies")
+    assert prepared["skipped"] == 1
+    assert (Path(prepared["root"]) / "app.py").read_text() == "pass"
+
+
 def test_github_download_only_trusted_redirects(tmp_path):
     data = io.BytesIO()
     with zipfile.ZipFile(data, "w") as archive:

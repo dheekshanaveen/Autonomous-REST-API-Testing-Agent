@@ -116,6 +116,11 @@ def extract_archive(archive: Path, destination: Path) -> tuple[Path, int]:
                 if key in seen:
                     raise ValueError("The ZIP contains duplicate paths.")
                 seen.add(key)
+                # Skipped dependencies and environment files are never expanded; large virtual
+                # environments in a project archive should not prevent inspecting its source.
+                if any(p.casefold() in SKIP_DIRS for p in parts) or parts[-1].lower().startswith(".env"):
+                    skipped += 1
+                    continue
                 if info.file_size > MAX_ENTRY:
                     raise ValueError("A file in the ZIP exceeds the per-file limit.")
                 total += info.file_size
@@ -123,9 +128,6 @@ def extract_archive(archive: Path, destination: Path) -> tuple[Path, int]:
                     raise ValueError("The uncompressed ZIP exceeds the size limit.")
                 if info.file_size > 1024 * 1024 and info.file_size > max(info.compress_size, 1) * 1000:
                     raise ValueError("The ZIP contains an unusually compressed file.")
-                if any(p.casefold() in SKIP_DIRS for p in parts) or parts[-1].lower().startswith(".env"):
-                    skipped += 1
-                    continue
                 accepted.append((info, parts))
             written = 0
             for info, parts in accepted:
