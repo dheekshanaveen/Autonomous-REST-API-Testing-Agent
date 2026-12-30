@@ -13,10 +13,18 @@
   skip refinement. Three editor tests passed. A ZIP-to-settings-to-live-scan test ran twice. The 0.5.0
   wheel is installed in the project environment; an isolated CLI detected a local ZIP; the VSIX was
   packaged and installed into an isolated VS Code extension directory.
-- Public GitHub downloading uses a bounded GitHub archive and has mock coverage. A real download
-  failed DNS resolution under the current network restriction. Private repos, specific branches,
-  submodules and automatic server/dependency startup are not supported. The normal VS Code user
-  installation and a live editor UI walkthrough have not yet been verified.
+- Public GitHub downloading uses a bounded GitHub archive and has mock coverage. The first real
+  download attempt failed DNS resolution before network permission was granted. Private repos,
+  specific branches, submodules and automatic server/dependency startup are not supported.
+  A live editor UI walkthrough has not yet been verified.
+
+### Additional verification
+
+- After network permission was granted, the installed engine successfully imported the current public
+  tester repository and the owner's earlier public API testing repository. The latter detected 58 files,
+  10 candidate routes and one OpenAPI file. These figures describe static detection, not a live test.
+- The 0.5.0 VSIX was installed into the user's normal VS Code extensions directory, and `code --list-extensions
+  --show-versions` reported version 0.5.0. Reload VS Code. A visual walkthrough remains unverified.
 
 ## Phase 15 - intake engine increment
 

@@ -487,3 +487,15 @@ wheel was installed into the project environment, the isolated CLI inspected a r
 VSIX was built and installed into an isolated VS Code extension directory. A real GitHub download
 failed DNS resolution in the restricted environment; mocked redirect and archive tests passed.
 Live VS Code UI interaction and the user's normal extension installation remain to be verified.
+
+## 037 - Verify public GitHub imports and install the local extension
+
+**Verification** After network access was granted, the installed 0.5.0 engine imported and
+inspected both the current tester repository and the owner's earlier public API testing repository.
+The latter yielded 58 readable files, 10 candidate route declarations and one local OpenAPI document;
+these are detection results, not API test outcomes. No repository code was executed. The 0.5.0 VSIX
+was installed into the normal VS Code extension directory and its version was confirmed using the
+VS Code CLI. A visual editor walkthrough remains unverified; reload the window to activate the update.
+
+**Files** This record and `docs/STATUS.md`. The imported verification copies and generated reports
+remain ignored under `.api-tester/` and are not included in Git.
